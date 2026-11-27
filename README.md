@@ -1,127 +1,150 @@
 # Search
 
-A small, fast, quiet web browser for the Mac, by [Office Commun](https://officecommun.com).
+Search 是 [Office Commun](https://officecommun.com) 为 Mac 设计的一款浏览器。体积小，打开快，把窗口里的空间留给网页。
 
-![Search, with its tabs down the left and a page taking the rest of the window](.github/screenshot.png)
+![Search 的标签页排列在窗口左侧，网页占据其余空间](.github/screenshot.png)
 
-**[Download for macOS →](https://searchbrowser.app)** · macOS 14 or later · free · about 14 MB
+**[下载上游 macOS 版](https://searchbrowser.app)** · macOS 14 或更高版本 · 免费 · 约 14 MB
 
-Or with [Homebrew](https://brew.sh): `brew install --cask driceroland/tap/search`
+也可以通过 [Homebrew](https://brew.sh) 安装上游版：`brew install --cask driceroland/tap/search`。本仓库维护 Search 的简体中文界面。要使用本仓库的译文，请参阅[源码构建](#源码构建)。
 
----
+<a id="what-it-is"></a>
 
-## What it is
+## 认识 Search
 
-Search is a browser with nothing in the way. A row of tabs — down the left, or across the top if you prefer — and the page. There is no toolbar, no start page, no sidebar of suggestions, no account to sign into, nothing that wants your attention. You type an address or a few words in one field and you are on the page.
+窗口里是一排标签页和当前网页。标签页可以排在左侧，也可以移到顶部。输入网址就能访问，输入关键词就能搜索。没有额外的工具栏、起始页或推荐侧栏，也无需登录浏览器账号。
 
-It uses **WebKit**, the engine already inside every Mac (it is what Safari runs on). That is why the whole app is about 14 MB on disk and opens instantly: there is no second copy of Chromium to download, update and keep in memory.
+Search 使用 **WebKit**，也就是 Safari 使用的引擎。每台 Mac 都已内置 WebKit，应用本身只占约 14 MB，无需另外下载、更新或在内存中保留一份 Chromium。
 
-It was built by a design studio that spends its whole day in a browser and was tired of the ones that had become products. This one is a tool.
+Office Commun 是一家设计工作室。团队每天都在浏览器里工作，开发 Search 的初衷，就是做一件能随手打开、安静完成手头工作的工具。
 
-## What it does
+<a id="what-it-does"></a>
 
-- **One field.** Type an address and you go there; type words and you search. It finishes addresses from your own history and never sends what you type anywhere until you press Return.
-- **Tabs that stay out of the way.** Pin the pages you keep open all day and they shrink to a letter or their icon. Tabs from your last session come back instantly and cost nothing until you click them. `⌘K` lists your open tabs by name.
-- **Keep an important site running.** Enable Keep selected sites awake in Settings › Tabs, then choose Keep This Site Awake in the site card. It prevents sleeping and automatic closure, even under memory pressure, at the cost of more memory. Private choices last only in that tab; manual closing still works.
-- **Two pages side by side.** Turn on Split View in Settings › Tabs, then drag a tab onto a page or choose Tabs › Split Current Page. Drag the divider to resize the panes; the outlined pane receives page commands. Pairs and their widths come back with their Space, including after a restart.
-- **Reading mode.** `⇧⌘R` strips a page down to the article.
-- **Hide anything, for good.** `⇧⌘H`, then click a cookie banner, a newsletter overlay, a rail of "related" nonsense — it goes, and it is still gone on that site next time, before the page has drawn a single frame.
-- **An ad blocker that runs before the page.** Third-party trackers and ad networks are stopped at the network level, so there is nothing to render and nothing to slow down. On by default, off per site if something breaks.
-- **Video that follows you.** `⇧⌘P` lifts the video out of the page into a small window that stays above everything, including other apps.
-- **Passwords, in your keychain.** Search offers to save a sign-in once it has actually worked, and offers your saved accounts, and the Mac's passkeys for the site, under the field when you click it — the way Safari does, never filling anything on its own. Everything lives in the macOS keychain, encrypted by the system, readable only by Search. Bring yours in from Chrome, Arc, Dia, Brave or Edge in one click; nothing leaves the Mac. Keep them in Apple's Passwords app instead? Turn it on in Settings › Passwords and its accounts and verification codes come up under their box too.
-- **Light, dark, or the Mac's own.** The frame and the pages follow.
-- **A wall behind the blank tab, if you like.** Settings › Themes paints it with a scenic mural, a pack of stickers, a colour, a gradient or a picture of your own, in light and dark, drawn once and kept so it costs nothing while you browse. Off until you choose one.
-- **Bookmarks, history, downloads** — each a panel, each searchable, each one keystroke away.
-- **Chrome extensions, without Chrome.** Paste a Chrome Web Store link in Settings › Extensions, or open the extension's page in Search and press Add. It runs on WebKit's own extension engine — the one Safari uses — and where Chrome has APIs WebKit doesn't (bookmarks, history, downloads, side panel, offscreen documents, fonts, notifications, speech, OAuth sign-in), Search fills them in itself. They live behind the puzzle button; pin the ones you use often. Building your own? Load its folder as an unpacked extension and press Reload after each change, as in Chrome's developer mode. macOS 15.4 or later.
-- **Updates itself, quietly.** Once a day it checks for a newer build, downloads it, verifies it is signed by Office Commun, and swaps it in for the next launch. Nothing restarts on its own.
+## 浏览功能
 
-## What it doesn't do
+- **地址与搜索共用一个输入框。** 输入网址直接访问，输入关键词即可搜索。网址补全来自本地历史记录，按下回车前，输入内容保留在本机。
+- **标签页。** 把一天里经常用到的页面固定起来，它们会缩成一个字母或网站图标。重启后立即恢复上次的标签页，点开时才加载网页。按 `⌘K` 可以按名称查找已打开的标签页。
+- **让重要网站保持运行。** 在“设置 › 标签页”中打开“保持选中的网站处于开启状态”，再到网站信息卡中选择“让这个网站保持活跃状态”。这样即使内存紧张，标签页也会继续运行，内存占用会相应增加。无痕标签页中的选择仅对该标签页生效，仍可随时手动关闭。
+- **并排浏览。** 在“设置 › 标签页”中启用“分屏”，将标签页拖到网页上，或选择“标签页 › 将当前页面分屏”。拖动分隔线可调整宽度，带轮廓线的一侧接收网页操作。分屏组合及宽度随空间保存，重启后也会恢复。
+- **阅读模式。** 按 `⇧⌘R` 只看文章正文。
+- **隐藏页面元素。** 按 `⇧⌘H`，再点选 Cookie 横幅、订阅弹窗或相关推荐栏。下次访问该网站时，这些元素会在页面显示前就被隐藏。
+- **广告拦截。** 默认在网络层拦截第三方跟踪器和广告请求，页面无需加载这些内容。遇到网站显示异常时，可以只为该网站关闭拦截。
+- **画中画。** 按 `⇧⌘P` 将视频移到悬浮小窗，切换到其他应用也能继续观看。
+- **密码与通行密钥。** 登录成功后，Search 才会询问是否保存密码。点进登录框时，它会像 Safari 一样列出已保存的账号和此网站可用的 Mac 通行密钥，由你选择填写。保存的密码由系统加密，存放在 macOS 钥匙串中。可在本机从 Chrome、Arc、Dia、Brave 或 Edge 一键导入。习惯用 Apple 的“密码”应用，也可以在“设置 › 密码”中启用它，直接在输入框下方选择账号或验证码。
+- **浅色与深色外观。** 可以手动选择，也可以跟随 Mac。浏览器窗口和网页随设置切换。
+- **空白标签页背景。** 在“设置 › 主题”中选择风景插画、贴纸、纯色、渐变或自己的图片，支持浅色与深色外观。默认关闭。背景只绘制一次，浏览网页时无需反复绘制。
+- **书签、历史记录和下载。** 三者各有独立面板，都支持搜索，也都能用快捷键打开。
+- **Chrome 扩展。** 在“设置 › 扩展”中粘贴 Chrome 应用商店链接，或在 Search 中打开扩展详情页并点“添加”。扩展通过 Safari 同样使用的 WebKit 扩展引擎运行。书签、历史记录、下载、侧面板、离屏文档、字体、通知、语音和 OAuth 登录等 WebKit 缺少的接口，由 Search 补充实现。从拼图按钮管理扩展，也可以固定常用项。开发者可以从文件夹加载未打包的扩展，修改后点“重新加载”。此功能需要 macOS 15.4 或更高版本。
+- **自动更新。** 上游发行版每天检查一次更新，下载后验证 Office Commun 的签名，到下次启动时再切换版本，不会打断当前浏览。
 
-On purpose:
+<a id="what-it-doesnt-do"></a>
 
-- No extension you have to install to feel at home. Blocking ads, hiding clutter, reading mode, picture-in-picture and passwords are built in; extensions are there for everything else.
-- No account and no cloud of ours. Your history and passwords are on your Mac and nowhere else. Sync with iCloud keeps your open tabs, pins, spaces, bookmarks and a few settings in your own iCloud, end to end encrypted: on for a new install once you leave the welcome, where its switch is, and off for a Search you had before until you turn it on.
-- No telemetry, no analytics, no crash reports sent anywhere. The only things that leave your Mac are the pages you ask for, their icons, one small request a day to see whether there is a newer version, and, while they are on, Sync with iCloud and Handoff (below).
-- One window. Tabs are the only kind of "new" there is.
+## 默认行为与数据边界
 
-## Privacy, concretely
+- 广告拦截、隐藏网页元素、阅读模式、画中画和密码管理均已内置，可按需另装扩展。
+- Search 无需账号，Office Commun 也不提供存储浏览数据的云服务。历史记录和密码保存在 Mac 上。可选的 iCloud 同步使用你自己的 iCloud，对打开的标签页、固定项、空间、书签和部分设置进行端到端加密。全新安装时可在欢迎页调整开关，默认在完成引导后启用。已有安装须手动开启。
+- Search 不收集遥测和分析数据，也不上传崩溃报告。常规联网包括加载你访问的网页及网站图标、每天检查一次更新，以及已开启的 iCloud 同步和接力。主动订阅邮件或申请测试版时发送的内容见下表。
+- 日常浏览围绕一个窗口展开，打开新页面时使用标签页。
 
-| What | Where it is | Who can read it |
+<a id="privacy-concretely"></a>
+
+## 隐私与数据存放位置
+
+| 数据 | 存放位置或发送方式 | 谁可以访问 |
 |---|---|---|
-| Passwords | The macOS login keychain, as ordinary keychain items tagged `Search` | Search, signed by Office Commun. Any other app triggers the system's permission dialog. |
-| History, bookmarks, open tabs, hidden elements | Small JSON files in `~/Library/Application Support/Search/` | You. |
-| Cookies and site data | WebKit's own store for the app | The sites that set them, as in any browser. |
-| Extensions | Unpacked in `~/Library/Application Support/Search/Extensions/`, their data in WebKit's extension store | Each extension, within the permissions you accepted when adding it. |
-| News by email, the iPhone beta | Only if you type your email and press Join or Ask (the What's New card, the welcome, Settings › About): one HTTPS POST to searchbrowser.app with the address, where you pressed (`app-whats-new`, `app-welcome`, `app-settings`), which Mac download you have and, if ticked, that you want the iPhone beta. Your Mac keeps two yes/no flags, never the address. See `OptIn.swift`. | Office Commun, to send those emails through Resend; every one has a link to stop them, and hello@searchbrowser.app removes the address. |
-| Sync with iCloud | While it is on (Settings › General; on for a new install from the moment you leave the welcome, off for a Search you had before until you turn it on): open tabs, pins, spaces, bookmarks, your search engine (and its suggestions address) and look, in Search's own zone of your private iCloud database, their contents end to end encrypted. Never private tabs, history, passwords, cookies or sign-ins. See `SYNC.md` and `ICloudSync.swift`. | You, on your devices signed in to your Apple Account. Not Office Commun: there is no server of ours. |
-| Handoff | While it is on (Settings › General; on for a new install from the moment you leave the welcome, off for a Search you had before until you turn it on): the address and title of the page in front, handed to macOS, which offers it to your iPhone, iPad and other Macs. Never a private tab. See `Handoff.swift`. | Your devices signed in to your Apple Account, through Apple's Handoff. |
-| Anything else | Nowhere. There is no server. | — |
+| 密码 | macOS 登录钥匙串中标记为 `Search` 的标准钥匙串项目 | Office Commun 签名的 Search 可读取其保存的密码。其他应用尝试读取时，系统会请求授权。 |
+| 历史记录、书签、打开的标签页、已隐藏的网页元素 | 本机 `~/Library/Application Support/Search/` 内的小型 JSON 文件 | 当前用户。 |
+| Cookie 和网站数据 | WebKit 为 Search 分配的网站数据存储区 | 设置这些数据的网站，遵循浏览器的访问规则。 |
+| 扩展 | 解包到 `~/Library/Application Support/Search/Extensions/`，扩展数据保存在 WebKit 的扩展存储区 | 各扩展限于你在安装时同意的权限。 |
+| 邮件订阅与 iPhone 测试版申请 | 仅当你在更新卡片、欢迎页或“设置 › 关于”输入邮箱并提交时，才向 searchbrowser.app 发送一次 HTTPS POST。内容包括邮箱、提交入口（`app-whats-new`、`app-welcome` 或 `app-settings`）、所用 Mac 下载版本，以及勾选的测试版意向。本机只保存两个表示选择状态的标记，不保存邮箱。实现见 `OptIn.swift`。 | Office Commun 使用 Resend 发送邮件。每封邮件都有退订链接，也可以联系 hello@searchbrowser.app 删除地址。 |
+| iCloud 同步 | 在“设置 › 通用”中控制。启用后，打开的标签页、固定项、空间、书签、搜索引擎（含搜索建议地址）和外观设置会加密后存入你私人 iCloud 数据库中 Search 专用的区域。无痕标签页、历史记录、密码、Cookie 和登录状态均不参与同步。详见 `SYNC.md` 和 `ICloudSync.swift`。 | 登录同一 Apple 账户的个人设备可解密。Office Commun 不运行同步服务器。 |
+| 接力（Handoff） | 在“设置 › 通用”中控制。全新安装默认在完成欢迎引导后启用，已有安装须手动开启。Search 会把当前网页的网址和标题交给 macOS，供 iPhone、iPad 和其他 Mac 接续浏览。无痕标签页不参与接力。见 `Handoff.swift`。 | 通过 Apple 接力，仅供登录同一 Apple 账户的设备使用。 |
+| 其他数据 | 没有额外的服务器存储。 | — |
 
-A **private tab** (`⇧⌘N`) has its own cookie jar and leaves nothing behind when it closes.
+用 `⇧⌘N` 打开的**无痕标签页**使用独立的 Cookie 存储，关闭后不会留下本次浏览记录。
 
-Apps you allow in System Settings › Privacy & Security › Automation can read the address and title of your tabs with AppleScript, and the name of the space and profile each window is in; private tabs are never shown, and a window with one in front shows neither name.
+在“系统设置 › 隐私与安全性 › 自动化”中获得你授权的应用，可通过 AppleScript 读取普通标签页的网址和标题，以及各窗口所在的空间名和个人资料名。无痕标签页不会出现在结果中。当窗口最前方是无痕标签页时，空间名和个人资料名也会隐藏。
 
-## Keyboard
+<a id="keyboard"></a>
 
-| | |
-|---|---|
-| `⌘L` address · `⌘K` switch tab · `⌘T` new tab · `⌘W` close · `⇧⌘T` reopen | `⌘[` `⌘]` back, forward · `⇧⌘[` `⇧⌘]` previous, next tab · `⌘1`–`⌘9` jump |
-| `⇧⌘S` tabs down the left or across the top · `⌘S` fold the sidebar away · `⇧⌘B` bookmark this page | `⇧⌘R` reading mode · `⇧⌘P` float the video · `⇧⌘H` hide something · `⇧⌘U` what is hidden here |
-| `⌘F` find · `⌘D` duplicate tab · `⇧⌘C` copy address · `⇧⌘V` paste and go | `⌘Y` history · `⇧⌘J` downloads · `⌘,` settings · `⌥⌘L` passwords |
+## 键盘快捷键
 
-Space keys (Control+1–9 by default) and the modifier used to peek at a link can be changed in Settings › Shortcuts while those features are enabled.
+| 快捷键 | 操作 | 快捷键 | 操作 |
+|---|---|---|---|
+| `⌘L` | 定位到地址栏 | `⌘K` | 切换标签页 |
+| `⌘T` | 新建标签页 | `⌘W` / `⇧⌘T` | 关闭 / 重新打开标签页 |
+| `⌘[` / `⌘]` | 后退 / 前进 | `⇧⌘[` / `⇧⌘]` | 上一个 / 下一个标签页 |
+| `⌘1`–`⌘9` | 跳转到对应标签页 | `⇧⌘S` | 在左侧和顶部标签栏之间切换 |
+| `⌘S` | 收起侧栏 | `⇧⌘B` | 将此页加入书签 |
+| `⇧⌘R` | 阅读模式 | `⇧⌘P` | 视频画中画 |
+| `⇧⌘H` | 隐藏页面元素 | `⇧⌘U` | 查看本站已隐藏的元素 |
+| `⌘F` | 页内查找 | `⌘D` | 创建标签页副本 |
+| `⇧⌘C` | 复制网址 | `⇧⌘V` | 粘贴并前往 |
+| `⌘Y` | 历史记录 | `⇧⌘J` | 下载 |
+| `⌘,` | 设置 | `⌥⌘L` | 密码 |
 
-`⌘R` reloads the page; `⌥⌘R` reloads it from origin, checking everything cached with the site again, as Safari's Reload Page From Origin, which is also in a right-click on the reload button.
+启用相应功能后，可在“设置 › 快捷键”中修改空间切换键（默认为 Control + 1–9），以及预览链接时按住的修饰键。
 
-`⌃Tab` and `⌃⇧Tab` walk along the row of tabs; `Tab` stays the page's, for moving through a form. `esc` puts away whatever is open.
+`⌘R` 重新载入当前页面。`⌥⌘R` 会向原站重新验证缓存内容，与 Safari 从源站重新载入页面的行为一致。右键点按重新载入按钮也能找到此操作。
 
-With Split View on, `⌥⌘N` splits the current page and `⌃⌘←` / `⌃⌘→` go from one page to the other. `⌘W` closes the focused tab and gives the remaining page the whole area. Tabs › Separate Split Tabs keeps both tabs open separately.
+`⌃Tab` 和 `⌃⇧Tab` 按标签栏顺序切换标签页。`Tab` 留给网页，可用于移动表单焦点。`Esc` 收起当前打开的面板或浮层。
 
----
+开启分屏后，按 `⌥⌘N` 将当前页面分屏，按 `⌃⌘←` / `⌃⌘→` 切换两侧焦点。`⌘W` 关闭当前一侧的标签页，另一页会占满窗口。要保留两页并退出分屏，选择“标签页 › 将分屏拆为独立标签页”。
 
-## For developers
+<a id="for-developers"></a>
 
-### Why the source is here
+## 开发者指南
 
-So anyone can read exactly what a browser handling their passwords and history is doing, build it themselves, or fix something that bothers them. The code is small enough to actually read — about 42,000 lines of Swift, no dependencies beyond what Apple ships with macOS, one file per concern.
+<a id="why-the-source-is-here"></a>
 
-### Building it
+### 为什么公开源码
 
-- macOS 14 or later, Xcode 16 / Swift 6 toolchain
-- `swift build` — runs the app straight from the SwiftPM binary
-- `./build.sh` — assembles a real, double-clickable `Search.app` in `build/`, ad-hoc signed so it runs on your own Mac. `SEARCH_DEV=1 ./build.sh` makes it a dev build, on a yellow icon and named for its branch (`Search-split-view` from `claude/split-view-4a6927`), so it's never mistaken for an installed Search or for another worktree's build; `SEARCH_FEATURE=name` picks the name. It shares the installed app's settings and its bundle id, so while both run, a link from another app may land in either
+浏览器经手密码和历史记录，读者可以在源码里查看 Search 如何处理这些数据，也可以自行构建、修复问题。上游 README 记载的代码规模约为 42,000 行 Swift，按功能分文件组织，依赖均由 Apple 随 macOS 提供。
 
-A build you make yourself won't be notarized or carry Office Commun's Developer ID, so the first launch needs a right-click → Open (or an allow in System Settings → Privacy & Security). That's expected — it's the same thing that happens with any app that isn't from the App Store or a notarized DMG. Your own build also keeps its passwords apart from a signed Search's: the keychain tells the two apart by their signatures.
+<a id="building-it"></a>
 
-`./build.sh release dmg` also makes `Search.dmg` / `Search.zip`. `./build.sh release ship` additionally notarizes and staples — that step needs a Developer ID certificate and Apple credentials, so it only really does anything for Office Commun's own releases.
+### 源码构建
 
-### How it's put together
+需要 macOS 14 或更高版本，以及 Xcode 16 / Swift 6 工具链。在仓库根目录执行：
 
-- **SwiftUI** for everything drawn, **AppKit** for the handful of things SwiftUI doesn't reach on macOS (the window's title bar, dragging the window by an empty part of the tab row), **WKWebView** for pages.
-- One `Tab` per page. Its web view is built lazily — a tab restored from last session doesn't cost a process until you switch to it. That's most of why launching with twenty tabs is still instant. Each page runs in WebKit's own content process, as in Safari; a tab you close is really gone.
-- The ad blocker is a `WKContentRuleList` compiled once at launch and enforced inside WebKit's networking, before a request is made — zero cost at run time, unlike a JavaScript blocker.
-- Hidden elements are a per-site list of selectors injected as a stylesheet at document start, so nothing is ever seen appearing and vanishing.
-- Every colour is a light/dark pair in `Design.swift`, resolved by the window's appearance; nothing else in the code knows which mode it is in.
-- Extensions run on `WKWebExtension` (macOS 15.4+). `Crx.swift` fetches an extension from the Chrome Web Store's public update address and checks the CRX3 signature against the extension's id before anything is unpacked. `Extensions.swift` is the browser's side of WebKit's contract — tabs, the window, permissions, popups. `ExtensionShims.swift` adds, at install, a small script to the extension's worker, pages and content scripts: it defines the Chrome APIs WebKit lacks — `userScripts`, `privacy`, `browsingData`, `sessions`, the old FileSystem API and more — as calls answered natively by Search, and mends the places where WebKit behaves differently from Chrome: replies from pages that don't answer, listeners added after a worker starts, workers WebKit loses track of, members and constants it leaves out. Extension pages are served from `chrome-extension://<id>/`, the address they have in Chrome, so servers and sites recognise them. `./bench ext-*` drives all of it from the shell against a test run. `ExtensionNative.swift` speaks Chrome's native messaging to hosts registered in Chrome's `NativeMessagingHosts` folders.
-- `Sources/Search/` is one file per concern: `Vault.swift` is the keychain, `Shield.swift` the ad blocker, `Curtain.swift` the hidden elements, `Session.swift` what comes back at launch, `Updater.swift` the update, `Bench.swift` the test socket, and so on. There's no framework of its own to learn first.
+- `swift build` 编译 SwiftPM 可执行文件，可直接运行生成的二进制文件。
+- `./build.sh` 在 `build/` 中生成可双击启动的 `Search.app`，本机可使用临时签名运行。
+- `SEARCH_DEV=1 ./build.sh` 构建带黄色图标的开发版。应用名取自分支，例如 `claude/split-view-4a6927` 对应 `Search-split-view`，也可用 `SEARCH_FEATURE=name` 指定。开发版与已安装的 Search 共用设置和应用标识符，因此两者同时运行时，来自其他应用的链接可能在任一版本中打开。
 
-### Testing it without closing it
+自行构建的应用没有 Office Commun 的 Developer ID 签名及 Apple 公证。首次启动可能需要右键点按后选择“打开”，或前往“系统设置 › 隐私与安全性”允许运行。钥匙串会按签名区分应用，因此自建版与上游签名版分别保存密码。
 
-Turn on **Settings › General › Let a script drive Search** and the running app listens on a Unix socket in its own folder (readable by your user only). `./bench` at the root of the repository speaks it:
+`./build.sh release dmg` 还会生成 `Search.dmg` 和 `Search.zip`。`./build.sh release ship` 会进一步提交 Apple 公证，并将公证凭据附加到发行包。这一步需要 Developer ID 证书和 Apple 凭据，供上游正式发布时使用。
 
-```
-./bench open https://example.com     # a tab of its own, at the end of your row, marked with a flask
-./bench wait 2e7e7e89                 # until it has loaded
-./bench text 2e7e7e89                 # the page's text
-./bench shot 2e7e7e89 out.png         # a picture of it
-./bench click 2e7e7e89 "button.go"    # click, type, submit — through the page's own events
-./bench probe                         # the window's state: open panels, a modal, every window
+<a id="how-its-put-together"></a>
+
+### 代码结构
+
+- **界面和网页。** 界面主要用 SwiftUI 绘制。标题栏、从标签栏空白区域拖动窗口等操作由 AppKit 实现，网页使用 `WKWebView`。
+- **标签页。** 每页对应一个 `Tab`，切换到它时才创建网页视图。因此，即使上次留有二十个标签页，启动时也无需立即创建二十个进程。与 Safari 一样，网页运行在 WebKit 的内容进程中。关闭标签页时会释放相应资源。
+- **拦截与隐藏。** 广告规则在启动时编译为 `WKContentRuleList`，由 WebKit 的网络层在请求发出前执行，省去逐页运行拦截脚本的开销。要隐藏的元素按站点保存为选择器列表，在文档开始加载时作为样式表注入，因此不会先显示再消失。
+- **外观。** `Design.swift` 为每种颜色定义浅色和深色值，由窗口外观决定使用哪个值，其他代码无需判断当前模式。
+- **扩展。** macOS 15.4 及以上版本使用 `WKWebExtension`。`Crx.swift` 从 Chrome 应用商店的公开更新地址获取扩展，解包前按扩展 ID 验证 CRX3 签名。`Extensions.swift` 处理标签页、窗口、权限和弹窗。`ExtensionShims.swift` 在安装时向扩展的工作线程、页面和内容脚本注入兼容代码，将 `userScripts`、`privacy`、`browsingData`、`sessions`、旧版 FileSystem API 等接口交给 Search 原生实现。它也处理 WebKit 与 Chrome 的行为差异，包括页面未回复消息、工作线程启动后才注册的监听器、WebKit 丢失工作线程引用，以及缺少的成员和常量。扩展页面沿用 `chrome-extension://<id>/` 地址，方便网站和服务识别。可用 `./bench ext-*` 在终端测试扩展。`ExtensionNative.swift` 实现 Chrome 原生消息协议，与注册在 Chrome 的 `NativeMessagingHosts` 目录中的宿主程序通信。
+- **源码导航。** `Sources/Search/` 按职责拆分。`Vault.swift` 管理钥匙串，`Shield.swift` 拦截广告，`Curtain.swift` 隐藏网页元素，`Session.swift` 恢复上次会话，`Updater.swift` 处理更新，`Bench.swift` 提供测试套接字。
+
+<a id="testing-it-without-closing-it"></a>
+
+### 在浏览器运行时测试
+
+打开“设置 › 通用 › 允许脚本控制 Search”后，应用会在自己的目录中监听 Unix 套接字，只有当前用户能够访问。仓库根目录的 `./bench` 通过此接口工作。下面的 `2e7e7e89` 是示例标签页 ID，实际操作时请换成第一条命令返回的 ID。
+
+```sh
+./bench open https://example.com     # 在标签栏末尾打开带烧瓶标记的测试标签页
+./bench wait 2e7e7e89                 # 等待页面加载完成
+./bench text 2e7e7e89                 # 读取网页文本
+./bench shot 2e7e7e89 out.png         # 保存页面截图
+./bench click 2e7e7e89 "button.go"    # 通过网页自身的事件系统点击按钮
+./bench probe                         # 查看面板、模态对话框及各窗口的状态
 ./bench close all
 ```
 
-Bench tabs are never selected for you, never enter the session or the history, and go when the script says so. It is how this browser is tested while somebody is using it.
+测试标签页不会抢占焦点，也不进入会话或历史记录，由脚本关闭。因此可以在日常使用 Search 的同时运行测试。
 
-An agent can drive an isolated copy of Search through `./bench-mcp`, an MCP server over the same socket. Run `./build.sh` from the repository root first, then register the server with your client:
+编码智能体可以通过 `./bench-mcp` 控制独立的 Search 测试实例。这个 MCP 服务与 `./bench` 共用套接字协议。先在仓库根目录运行 `./build.sh`，再选用对应客户端的注册命令：
 
 ```sh
 claude mcp add search-bench -- "$PWD/bench-mcp"
@@ -129,16 +152,26 @@ codex mcp add search-bench -- "$PWD/bench-mcp"
 agy mcp add --type stdio search-bench "$PWD/bench-mcp"
 ```
 
-Each session starts this checkout's `build/Search.app` hidden, in a test world of its own, and wipes that world when it closes; the browser you use is never in reach. Its tools read a page as roles and names, or as an outline of its sections to open one at a time, click with real mouse events, type and check what the field holds, and wait on a condition, and a handle that has gone stale or a button that is covered is an error, never a guess. `python3 Tests/bench_mcp.py` checks it end to end.
+每次会话都会在隔离的测试环境中隐藏启动当前仓库的 `build/Search.app`，结束后清理测试数据。工具可以按角色和名称读取页面元素，也可以先读章节大纲，再逐节展开，还支持发送鼠标事件、输入并核对字段值，以及等待指定条件满足。遇到已失效的元素引用或被遮挡的按钮会明确报错。运行 `python3 Tests/bench_mcp.py` 可执行端到端检查。
 
-To let an agent use the Search you have open instead, turn on Settings › About › Developer › Let coding agents use Search, and give it `./search-mcp`: `claude mcp add search -- "$PWD/search-mcp"`. Search asks you in the window each time one connects, shows a pill with Stop while it is there, and keeps it to tabs of its own; the rules are in `Sources/Search/AgentControl.swift`, and `python3 Tests/agent_control.py` checks them in a hidden probe.
+要让智能体使用日常打开的 Search，可在“设置 › 关于 › 开发者”中启用智能体访问，然后注册 `./search-mcp`：
 
-`python3 Tests/split_view.py`, after `./build.sh`, checks Split View through the app's own model in a hidden test run with its own settings and files, all removed afterwards. It never makes or shows a window; what can only be seen (dragging onto a page's edge, the divider under the pointer, the motion) is checked by hand on a release candidate.
+```sh
+claude mcp add search -- "$PWD/search-mcp"
+```
 
-### Contributing
+每次连接时，Search 都会在窗口内询问是否允许。连接期间会显示“停止”按钮，智能体只能操作自己创建的标签页。具体规则见 `Sources/Search/AgentControl.swift`，可用 `python3 Tests/agent_control.py` 在隐藏的测试实例中验证。
 
-Issues and pull requests are genuinely welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for how this is reviewed and what tends to get merged. The short version: small changes, no new dependencies, nothing that phones home. Found a security problem? Please report it privately, as [SECURITY.md](SECURITY.md) says.
+构建后运行 `python3 Tests/split_view.py`，可通过应用本身的数据模型测试分屏。测试使用独立的设置和文件，全程不创建窗口，完成后清理数据。拖到网页边缘的效果、指针下的分隔线和动画等仍需在候选发行版上手动检查。
 
-### License
+<a id="contributing"></a>
 
-MIT — see [LICENSE](LICENSE). Do what you want with the code. "Search" and the app icon are Office Commun's; please rename a fork before distributing it under another name.
+### 参与贡献
+
+欢迎报告问题、提交拉取请求。请保持改动小而集中，沿用现有依赖，避免引入向外部回传数据的行为。评审方式见[贡献指南](CONTRIBUTING.md)。如发现安全问题，请按[安全报告指南](SECURITY.md)私下反馈。
+
+<a id="license"></a>
+
+### 许可证
+
+源码采用 [MIT 许可证](LICENSE)。“Search”名称及应用图标归 Office Commun 所有。以自己的名义分发衍生版本前，请先更改应用名称。
