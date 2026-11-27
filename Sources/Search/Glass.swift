@@ -163,8 +163,8 @@ enum GlassStyle: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .frosted: return "Frosted"
-        case .liquid: return "Liquid"
+        case .frosted: return BrowserLocalization.text("Frosted")
+        case .liquid: return BrowserLocalization.text("Liquid")
         }
     }
 

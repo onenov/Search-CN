@@ -32,10 +32,10 @@ enum AIError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .noKey: return "No key is kept for this provider."
-        case .refusedHost: return "That address isn't the provider's."
-        case .http(let status, let said): return said.isEmpty ? "The provider answered \(status)." : "\(said) (\(status))"
-        case .unreadable: return "The provider's answer couldn't be read."
+        case .noKey: return BrowserLocalization.text("No key is kept for this provider.")
+        case .refusedHost: return BrowserLocalization.text("That address isn't the provider's.")
+        case .http(let status, let said): return said.isEmpty ? BrowserLocalization.format("The provider answered %1$@.", "\(status)") : "\(said) (\(status))"
+        case .unreadable: return BrowserLocalization.text("The provider's answer couldn't be read.")
         case .unreachable(let why): return why
         }
     }

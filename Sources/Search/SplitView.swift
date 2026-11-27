@@ -226,8 +226,8 @@ private struct PaneLayers: View {
         .animation(Motion.quick, value: hovered)
         .background { SplitDropZone(browser: browser, tab: tab, kind: .stage) }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(tab.label.isEmpty ? "New Tab" : tab.label)
-        .accessibilityHint(paired && !focused ? "Click to focus this page" : "")
+        .accessibilityLabel(tab.label.isEmpty ? BrowserLocalization.text("New Tab") : tab.label)
+        .accessibilityHint(paired && !focused ? BrowserLocalization.text("Click to focus this page") : "")
         .accessibilityAction(named: "Focus page") {
             if paired { browser.focusPane(tab) }
         }
@@ -244,7 +244,7 @@ private struct SplitDropPreview: View {
 
     private var carried: String {
         let label = tabs.first { $0.id == preview.sourceID }?.label ?? ""
-        return label.isEmpty ? "New Tab" : label
+        return label.isEmpty ? BrowserLocalization.text("New Tab") : label
     }
 
     /// Each page as it would stand, the carried one marked: of a page
@@ -275,7 +275,7 @@ private struct SplitDropPreview: View {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(proposed ? Palette.ink.opacity(0.3) : Palette.ink.opacity(0.12), lineWidth: 1)
                 .padding(6)
-            Text(title.isEmpty ? "New Tab" : title)
+            Text(title.isEmpty ? BrowserLocalization.text("New Tab") : title)
                 .font(.system(size: 13, weight: proposed ? .medium : .regular))
                 .foregroundStyle(Palette.ink.opacity(proposed ? 0.78 : 0.48))
                 .lineLimit(1)
@@ -361,7 +361,7 @@ private struct OpenTabRow: View {
         HStack(spacing: 8) {
             Mark(icon: tab.icon, letter: tab.monogram, size: 15)
                 .frame(width: 15, height: 15)
-            Text(tab.label.isEmpty ? "New Tab" : tab.label)
+            Text(tab.label.isEmpty ? BrowserLocalization.text("New Tab") : tab.label)
                 .font(.system(size: 12.5))
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -407,7 +407,7 @@ private struct PaneQuestionCard: View {
                 .contentShape(Rectangle())
                 .onTapGesture { browser.focusPane(tab) }
             VStack(alignment: .leading, spacing: 10) {
-                Text(question.host.isEmpty ? "This page says" : question.host)
+                Text(question.host.isEmpty ? BrowserLocalization.text("This page says") : question.host)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -450,7 +450,7 @@ private struct PaneQuestionCard: View {
             DispatchQueue.main.asyncAfter(deadline: .now() + wait) { ready = true }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(question.host.isEmpty ? "This page" : question.host) asks")
+        .accessibilityLabel(BrowserLocalization.format("%1$@ asks", "\(question.host.isEmpty ? "This page" : question.host)"))
     }
 
     private func answer(_ ok: Bool) {

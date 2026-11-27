@@ -71,12 +71,12 @@ struct Keyword: Codable, Identifiable, Equatable {
     static func problem(word: String, template: String, among keywords: [Keyword]) -> String? {
         let word = word.trimmingCharacters(in: .whitespacesAndNewlines)
         if word.isEmpty { return "A word to type first, like yt" }
-        if word.contains(where: \.isWhitespace) { return "One word, with no spaces in it" }
+        if word.contains(where: \.isWhitespace) { return BrowserLocalization.text("One word, with no spaces in it") }
         if let taken = keywords.first(where: { $0.keyword.caseInsensitiveCompare(word) == .orderedSame }) {
-            return "\(taken.keyword) already goes to \(taken.name)"
+            return BrowserLocalization.format("%1$@ already goes to %2$@", "\(taken.keyword)", "\(taken.name)")
         }
         guard accepts(address(template)) else {
-            return "An http or https address with %s once, where the words go"
+            return BrowserLocalization.text("An http or https address with %s once, where the words go")
         }
         return nil
     }

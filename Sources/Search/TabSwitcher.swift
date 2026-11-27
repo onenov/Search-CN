@@ -633,8 +633,8 @@ struct TabSwitcherOverlay: View {
         .background(GeometryReader { box in
             Color.clear.preference(key: CardFrames.self, value: [tab.id: box.frame(in: .global)])
         })
-        .accessibilityLabel("Switch to \(tab.label)")
-        .accessibilityValue(tab.id == switcher.selectedID ? "Selected" : "")
+        .accessibilityLabel(BrowserLocalization.format("Switch to %1$@", "\(tab.label)"))
+        .accessibilityValue(tab.id == switcher.selectedID ? BrowserLocalization.text("Selected") : "")
     }
 
     /// A small window's card: its page under a thin line, as the window
@@ -671,7 +671,7 @@ struct TabSwitcherOverlay: View {
         .background(GeometryReader { box in
             Color.clear.preference(key: CardFrames.self, value: [tab.id: box.frame(in: .global)])
         })
-        .accessibilityLabel("Switch to the small window \(tab.label)")
-        .accessibilityValue(selected ? "Selected" : "")
+        .accessibilityLabel(BrowserLocalization.format("Switch to the small window %1$@", "\(tab.label)"))
+        .accessibilityValue(selected ? BrowserLocalization.text("Selected") : "")
     }
 }

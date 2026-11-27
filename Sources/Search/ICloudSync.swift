@@ -1035,7 +1035,7 @@ final class ICloudSync: ObservableObject {
         problem = nil
     }
 
-    static let deletedElsewhere = "Off: Search's data was deleted from iCloud, on another device. Turn on to start again"
+    static let deletedElsewhere = BrowserLocalization.text("Off: Search's data was deleted from iCloud, on another device. Turn on to start again")
 
     /// Why it is off, when it turned itself off.
     var offReason: String? { on ? nil : defaults.string(forKey: ICloudSync.offKey) }
@@ -1091,7 +1091,7 @@ final class ICloudSync: ObservableObject {
         for (_, device) in devices {
             for page in device.tabs where page.title.lowercased().contains(words) || page.url.lowercased().contains(words) {
                 guard let url = URL(string: page.url) else { continue }
-                out.append(Suggestion(key: Address.editable(url), title: "On \(ICloudSync.title(device))", url: url, kind: .elsewhere))
+                out.append(Suggestion(key: Address.editable(url), title: BrowserLocalization.format("On %1$@", "\(ICloudSync.title(device))"), url: url, kind: .elsewhere))
                 if out.count == limit { return out }
             }
         }
@@ -1102,30 +1102,30 @@ final class ICloudSync: ObservableObject {
     func summary(folderSyncOn: Bool, otherwise: String) -> String {
         guard available else {
             // A signed build in a test run is a build that could: it says so.
-            return Store.testing && ICloudSync.entitled ? "Off in a test run" : "Needs a build of Search signed for iCloud"
+            return Store.testing && ICloudSync.entitled ? BrowserLocalization.text("Off in a test run") : BrowserLocalization.text("Needs a build of Search signed for iCloud")
         }
-        if folderSyncOn && !on { return "Turn off Sync Macs through a folder first" }
+        if folderSyncOn && !on { return BrowserLocalization.text("Turn off Sync Macs through a folder first") }
         guard on else { return offReason ?? otherwise }
         switch account {
-        case .signedOut: return "Not signed in to iCloud: System Settings › Apple Account"
-        case .restricted: return "iCloud is restricted on this Mac"
-        case .unknown: return problem ?? "Checking iCloud…"
+        case .signedOut: return BrowserLocalization.text("Not signed in to iCloud: System Settings › Apple Account")
+        case .restricted: return BrowserLocalization.text("iCloud is restricted on this Mac")
+        case .unknown: return problem ?? BrowserLocalization.text("Checking iCloud…")
         case .signedIn:
-            if let problem { return "Signed in to iCloud · \(problem)" }
-            guard let lastSynced else { return "Signed in to iCloud · syncing…" }
+            if let problem { return BrowserLocalization.format("Signed in to iCloud · %1$@", "\(problem)") }
+            guard let lastSynced else { return BrowserLocalization.text("Signed in to iCloud · syncing…") }
             let when = RelativeDateTimeFormatter().localizedString(for: lastSynced, relativeTo: Date())
             let count = devices.count
             let with = count == 0 ? "" : count == 1 ? " · 1 other device" : " · \(count) other devices"
-            return "Signed in to iCloud · synced \(when)\(with)"
+            return BrowserLocalization.format("Signed in to iCloud · synced %1$@%2$@", "\(when)", "\(with)")
         }
     }
 
     static func say(_ error: Error) -> String {
         guard let error = error as? CKError else { return error.localizedDescription }
         switch error.code {
-        case .notAuthenticated: return "Sign in to iCloud in System Settings to sync"
-        case .quotaExceeded: return "Your iCloud is full"
-        case .networkFailure, .networkUnavailable: return "Offline. Sync carries on when you're back"
+        case .notAuthenticated: return BrowserLocalization.text("Sign in to iCloud in System Settings to sync")
+        case .quotaExceeded: return BrowserLocalization.text("Your iCloud is full")
+        case .networkFailure, .networkUnavailable: return BrowserLocalization.text("Offline. Sync carries on when you're back")
         default: return error.localizedDescription
         }
     }

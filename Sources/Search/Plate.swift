@@ -68,7 +68,7 @@ struct Plate<Content: View, Foot: View>: View {
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                Door(icon: "xmark", help: "Done   esc", act: close)
+                Door(icon: "xmark", help: BrowserLocalization.text("Done   esc"), act: close)
             }
             .padding(.horizontal, 22)
             .padding(.top, 18)

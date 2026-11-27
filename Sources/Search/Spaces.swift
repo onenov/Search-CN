@@ -935,7 +935,7 @@ struct SpaceDot: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(Motion.quick, value: space.look)
-        .help("\(browser.space.name) — \(KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9"), or two fingers \(browser.prefs.sidebar ? "sideways" : "up or down") over the tabs, to switch")
+        .help(BrowserLocalization.format("%1$@ — %2$@, or two fingers %3$@ over the tabs, to switch", "\(browser.space.name)", "\(KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9")", BrowserLocalization.text(browser.prefs.sidebar ? "sideways" : "up or down")))
         .onChange(of: key) { _, now in
             let symbol = symbol
             DispatchQueue.main.async {
@@ -1127,7 +1127,7 @@ enum SpaceMenu {
             }
         }
         menu.addItem(.separator())
-        menu.addItem(item("New Space…") { browser.askForSpace() })
+        menu.addItem(item(BrowserLocalization.text("New Space…")) { browser.askForSpace() })
         // The profiles, once there is more than one (see Profiles.swift).
         // It switches the window's profile, the one ticked; it doesn't move
         // the space, so it isn't named like one of the space's own settings.
@@ -1135,14 +1135,14 @@ enum SpaceMenu {
             menu.addItem(.separator())
             let profiles = NSMenu()
             for entry in ProfileMenu.items(for: browser) { profiles.addItem(entry) }
-            let holder = NSMenuItem(title: "Switch to Profile", action: nil, keyEquivalent: "")
+            let holder = NSMenuItem(title: BrowserLocalization.text("Switch to Profile"), action: nil, keyEquivalent: "")
             holder.submenu = profiles
             menu.addItem(holder)
         }
         menu.addItem(.separator())
         let here = browser.space
-        menu.addItem(item("Rename “\(here.name)”…") {
-            Ask.name("Rename Space", placeholder: here.name, initial: here.name, confirm: "Rename") { browser.renameSpace(here.id, to: $0) }
+        menu.addItem(item(BrowserLocalization.format("Rename “%1$@”…", "\(here.name)")) {
+            Ask.name(BrowserLocalization.text("Rename Space"), placeholder: here.name, initial: here.name, confirm: BrowserLocalization.text("Rename")) { browser.renameSpace(here.id, to: $0) }
         })
         let icons = NSMenu()
         for (symbol, name) in zip(Spaces.icons, Spaces.iconNames) {
@@ -1150,11 +1150,11 @@ enum SpaceMenu {
             choice.image = NSImage(systemSymbolName: symbol, accessibilityDescription: name)
             icons.addItem(choice)
         }
-        let icon = NSMenuItem(title: "Icon", action: nil, keyEquivalent: "")
+        let icon = NSMenuItem(title: BrowserLocalization.text("Icon"), action: nil, keyEquivalent: "")
         icon.submenu = icons
         menu.addItem(icon)
         // Everything the space can wear, in one popover (see SpaceLookPicker).
-        menu.addItem(item("Colour…") {
+        menu.addItem(item(BrowserLocalization.text("Colour…")) {
             // Once the menu has gone: a popover shown while it tracks closes with it.
             DispatchQueue.main.async { SpaceLookPopover.show(for: browser) }
         })
@@ -1163,22 +1163,22 @@ enum SpaceMenu {
         // whole profile past the one beside it, so any profile can come first.
         if let at = browser.spaces.firstIndex(where: { $0.id == here.id }) {
             if at > 0 {
-                menu.addItem(item("Move Left") { browser.moveSpace(here.id, to: at - 1) })
+                menu.addItem(item(BrowserLocalization.text("Move Left")) { browser.moveSpace(here.id, to: at - 1) })
             } else if browser.profileBeyond(-1) != nil {
-                menu.addItem(item("Move Left") { Profiles.shared.move(browser.profileID, by: -1) })
+                menu.addItem(item(BrowserLocalization.text("Move Left")) { Profiles.shared.move(browser.profileID, by: -1) })
             }
             if at < browser.spaces.count - 1 {
-                menu.addItem(item("Move Right") { browser.moveSpace(here.id, to: at + 1) })
+                menu.addItem(item(BrowserLocalization.text("Move Right")) { browser.moveSpace(here.id, to: at + 1) })
             } else if browser.profileBeyond(1) != nil {
-                menu.addItem(item("Move Right") { Profiles.shared.move(browser.profileID, by: 1) })
+                menu.addItem(item(BrowserLocalization.text("Move Right")) { Profiles.shared.move(browser.profileID, by: 1) })
             }
         }
         // Every group of this space, folded or opened at once, as in Arc.
         if browser.prefs.usesTabGroups, !browser.tabGroups.isEmpty {
             menu.addItem(.separator())
-            let fold = item("Fold All Groups") { browser.foldAllGroups(true) }
+            let fold = item(BrowserLocalization.text("Fold All Groups")) { browser.foldAllGroups(true) }
             fold.isEnabled = browser.canFoldAllGroups
-            let unfold = item("Unfold All Groups") { browser.foldAllGroups(false) }
+            let unfold = item(BrowserLocalization.text("Unfold All Groups")) { browser.foldAllGroups(false) }
             unfold.isEnabled = browser.canUnfoldAllGroups
             menu.autoenablesItems = false
             menu.addItem(fold)
@@ -1189,24 +1189,24 @@ enum SpaceMenu {
         // Settings, or one of its own.
         let folder = here.downloads.map { URL(fileURLWithPath: $0).lastPathComponent }
         let places = NSMenu()
-        places.addItem(item("Same as Settings", checked: folder == nil) { browser.setSpaceDownloads(here.id, to: nil) })
+        places.addItem(item(BrowserLocalization.text("Same as Settings"), checked: folder == nil) { browser.setSpaceDownloads(here.id, to: nil) })
         if let folder {
             places.addItem(item("“\(folder)”", checked: true) {})
         }
         places.addItem(.separator())
-        places.addItem(item("Choose Folder…") { Ask.folder { browser.setSpaceDownloads(here.id, to: $0) } })
-        let downloads = NSMenuItem(title: "Downloads", action: nil, keyEquivalent: "")
+        places.addItem(item(BrowserLocalization.text("Choose Folder…")) { Ask.folder { browser.setSpaceDownloads(here.id, to: $0) } })
+        let downloads = NSMenuItem(title: BrowserLocalization.text("Downloads"), action: nil, keyEquivalent: "")
         downloads.submenu = places
         menu.addItem(downloads)
         if browser.canDeleteSpace(here.id) {
             menu.addItem(.separator())
             // Signed in with the others, it has no cookies of its own to erase.
             let own = Spaces.ownsStore(here.id)
-            menu.addItem(item("Delete “\(here.name)”…") {
-                Ask.sure("Delete “\(here.name)”?",
-                         detail: own ? "Its tabs close, and its cookies and sign-ins are erased from this Mac. History and bookmarks stay."
-                                     : "Its tabs and pins close. Your sign-ins, history and bookmarks stay.",
-                         confirm: "Delete") {
+            menu.addItem(item(BrowserLocalization.format("Delete “%1$@”…", "\(here.name)")) {
+                Ask.sure(BrowserLocalization.format("Delete “%1$@”?", "\(here.name)"),
+                         detail: own ? BrowserLocalization.text("Its tabs close, and its cookies and sign-ins are erased from this Mac. History and bookmarks stay.")
+                                     : BrowserLocalization.text("Its tabs and pins close. Your sign-ins, history and bookmarks stay."),
+                         confirm: BrowserLocalization.text("Delete")) {
                     browser.deleteSpace(here.id)
                 }
             })
@@ -1214,10 +1214,10 @@ enum SpaceMenu {
             // A profile's last space goes with the profile.
             let profile = Profiles.shared.profile(browser.profileID)
             menu.addItem(.separator())
-            menu.addItem(item("Delete Profile “\(profile.name)”…") {
-                Ask.sure("Delete “\(profile.name)”?",
-                         detail: "“\(here.name)” is its last space. The profile's windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac.",
-                         confirm: "Delete", returnCancels: true) {
+            menu.addItem(item(BrowserLocalization.format("Delete Profile “%1$@”…", "\(profile.name)")) {
+                Ask.sure(BrowserLocalization.format("Delete “%1$@”?", "\(profile.name)"),
+                         detail: BrowserLocalization.format("“%1$@” is its last space. The profile's windows close, its spaces go with their tabs and pins, and its cookies, sign-ins, history and bookmarks are erased from this Mac.", "\(here.name)"),
+                         confirm: BrowserLocalization.text("Delete"), returnCancels: true) {
                     Profiles.shared.delete(profile.id)
                 }
             })
@@ -1245,7 +1245,7 @@ enum Ask {
         field.stringValue = initial
         alert.accessoryView = field
         alert.addButton(withTitle: confirm)
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         alert.window.initialFirstResponder = field
         show(alert) { ok in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1257,18 +1257,18 @@ enum Ask {
     /// have — for when the column isn't there to hold the card.
     static func newSpace(then: @escaping (String, Bool) -> Void, cancelled: @escaping () -> Void) {
         let alert = NSAlert()
-        alert.messageText = "New Space"
-        alert.informativeText = "Its own tabs. Signed in where your other spaces are, unless it starts afresh."
+        alert.messageText = BrowserLocalization.text("New Space")
+        alert.informativeText = BrowserLocalization.text("Its own tabs. Signed in where your other spaces are, unless it starts afresh.")
         let field = NSTextField(frame: NSRect(x: 0, y: 30, width: 260, height: 24))
-        field.placeholderString = "Work"
-        let fresh = NSButton(checkboxWithTitle: "Start signed out, with its own cookies", target: nil, action: nil)
+        field.placeholderString = BrowserLocalization.text("Work")
+        let fresh = NSButton(checkboxWithTitle: BrowserLocalization.text("Start signed out, with its own cookies"), target: nil, action: nil)
         fresh.frame = NSRect(x: 0, y: 0, width: 260, height: 22)
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
         box.addSubview(field)
         box.addSubview(fresh)
         alert.accessoryView = box
-        alert.addButton(withTitle: "Create")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: BrowserLocalization.text("Create"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         alert.window.initialFirstResponder = field
         show(alert) { ok in
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1282,7 +1282,7 @@ enum Ask {
         let alert = NSAlert()
         alert.messageText = title
         alert.informativeText = detail
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: BrowserLocalization.text("OK"))
         show(alert) { _ in }
     }
 
@@ -1297,7 +1297,7 @@ enum Ask {
         alert.informativeText = detail
         let yes = alert.addButton(withTitle: confirm)
         yes.hasDestructiveAction = true
-        let no = alert.addButton(withTitle: "Cancel")
+        let no = alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         guard returnCancels else {
             show(alert) { ok in if ok { then() } }
             return
@@ -1322,8 +1322,8 @@ enum Ask {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.canCreateDirectories = true
-        panel.prompt = "Use for This Space"
-        panel.message = "Downloads in this space go here. Cancel keeps the folder it has."
+        panel.prompt = BrowserLocalization.text("Use for This Space")
+        panel.message = BrowserLocalization.text("Downloads in this space go here. Cancel keeps the folder it has.")
         guard let window = Links.window else { return }
         panel.beginSheetModal(for: window) { answer in
             if answer == .OK, let url = panel.url { then(url) }

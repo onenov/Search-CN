@@ -86,7 +86,7 @@ private struct AgentStatusFace: View {
                         .background(ClickSpot { AgentControl.shared.stopButton = $0 })
                 }
                 .buttonStyle(.plain)
-                .shortcutHelp("\(AgentWords.short(session)). Click to stop it.", "file.stopAgent")
+                .shortcutHelp(BrowserLocalization.format("%1$@. Click to stop it.", "\(AgentWords.short(session))"), "file.stopAgent")
             case .row: card
             case .door: pill
             }
@@ -100,15 +100,15 @@ private struct AgentStatusFace: View {
     }
 
     private var stop: some View {
-        CardButton(title: "Stop", act: { AgentControl.shared.stopSession() }) {
+        CardButton(title: BrowserLocalization.text("Stop"), act: { AgentControl.shared.stopSession() }) {
             ClickSpot { AgentControl.shared.stopButton = $0 }
         }
-        .shortcutHelp("Disconnect it. Its tabs stay where they are.", "file.stopAgent")
+        .shortcutHelp(BrowserLocalization.text("Disconnect it. Its tabs stay where they are."), "file.stopAgent")
     }
 
     /// Let in without asking: always said, said out loud for a few seconds.
     private var always: some View {
-        Text("Always allowed")
+        Text(BrowserLocalization.text("Always allowed"))
             .font(.system(size: 10, weight: session.justAdmitted ? .medium : .regular))
             .foregroundStyle(session.justAdmitted ? Palette.ink : Palette.muted.opacity(0.8))
             .lineLimit(1)
@@ -212,7 +212,7 @@ struct AgentMark: View {
                 .background(Circle().fill(Palette.ground))
                 .offset(x: 3, y: 3)
                 .allowsHitTesting(false)
-                .help("Opened by a coding agent")
+                .help(BrowserLocalization.text("Opened by a coding agent"))
         }
     }
 }
@@ -222,7 +222,7 @@ struct StopAgentMenuItem: View {
     @ObservedObject private var agents = AgentControl.shared
 
     var body: some View {
-        Button(agents.shownIn == nil ? "Stop Agent" : "Stop \(agents.session?.client ?? "Agent")") {
+        Button(agents.shownIn == nil ? BrowserLocalization.text("Stop Agent") : String(format: BrowserLocalization.text("Stop %@"), agents.session?.client ?? BrowserLocalization.text("Agent"))) {
             AgentControl.shared.stopSession()
         }
         .shortcut("file.stopAgent")
@@ -234,19 +234,19 @@ struct StopAgentMenuItem: View {
 enum AgentWords {
     @MainActor
     static func line(_ session: AgentSession) -> String {
-        session.busy ? "\(session.client) is using Search" : "\(session.client), idle"
+        session.busy ? BrowserLocalization.format("%1$@ is using Search", "\(session.client)") : BrowserLocalization.format("%1$@, idle", "\(session.client)")
     }
 
     /// Said for a few seconds once let in without asking.
     @MainActor
     static func admitted(_ session: AgentSession) -> String {
-        "\(session.client) let in automatically"
+        BrowserLocalization.format("%1$@ let in automatically", "\(session.client)")
     }
 
     /// In the strip, where there is room for one short line.
     @MainActor
     static func short(_ session: AgentSession) -> String {
-        session.auto ? "\(line(session)) · Allowed automatically" : line(session)
+        session.auto ? BrowserLocalization.format("%1$@ · Allowed automatically", "\(line(session))") : line(session)
     }
 }
 
@@ -262,7 +262,7 @@ private struct AgentQuestion: View {
                     .foregroundStyle(Palette.muted)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("“\(session.client)” wants to use Search")
+                    Text(BrowserLocalization.format("“%1$@” wants to use Search", "\(session.client)"))
                         .font(.system(size: 12.5, weight: .medium))
                         .foregroundStyle(Palette.ink)
                     Text(detail)
@@ -272,7 +272,7 @@ private struct AgentQuestion: View {
                 }
             }
             // Ticked only by a fresh click on it, as Allow is pressed.
-            Toggle("Let it see my open tabs", isOn: Binding(
+            Toggle(BrowserLocalization.text("Let it see my open tabs"), isOn: Binding(
                 get: { session.wantsTabs },
                 set: { _ in AgentControl.shared.toggleTabs(event: NSApp.currentEvent) }))
                 .toggleStyle(.checkbox)
@@ -283,13 +283,13 @@ private struct AgentQuestion: View {
             // Offered only for a program its signature names (AgentTrust);
             // otherwise, why not.
             if let why = session.noAlways {
-                Text("Can't be remembered: \(why).")
+                Text(BrowserLocalization.format("Can't be remembered: %1$@.", "\(why)"))
                     .font(.system(size: 10.5))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 23)
             } else {
-                Toggle("Always allow \(session.client)", isOn: Binding(
+                Toggle(BrowserLocalization.format("Always allow %1$@", "\(session.client)"), isOn: Binding(
                     get: { session.wantsAlways },
                     set: { _ in AgentControl.shared.toggleAlways(event: NSApp.currentEvent) }))
                     .toggleStyle(.checkbox)
@@ -333,14 +333,14 @@ private struct AgentQuestion: View {
         guard let launcher = session.launcher else { return "" }
         return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
             + "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. "
-            + "Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer."
+            + BrowserLocalization.text("Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer.")
     }
 
     /// The name is the program's own word for itself; this is macOS's.
     private var detail: String {
-        let from = session.program.isEmpty ? "" : "From \(session.program) on this Mac. "
-        return from + "It works in tabs of its own while you watch, until you press Stop. "
-            + "It never sees passwords, card numbers, private tabs or Settings."
+        let from = session.program.isEmpty ? "" : BrowserLocalization.format("From %1$@ on this Mac. ", "\(session.program)")
+        return from + BrowserLocalization.text("It works in tabs of its own while you watch, until you press Stop. ")
+            + BrowserLocalization.text("It never sees passwords, card numbers, private tabs or Settings.")
     }
 }
 

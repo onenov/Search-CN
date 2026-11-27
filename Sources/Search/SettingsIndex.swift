@@ -851,8 +851,8 @@ enum SettingsIndex {
         return items
             .filter { item in
                 let group = SettingsIndex.group(item.group)
-                let hay = ([item.title, item.detail, item.more ?? "", group?.title ?? "", item.page.title]
-                    + item.words + item.keys).joined(separator: " ").lowercased()
+                let labels = [item.title, item.detail, item.more ?? "", group?.title ?? "", item.page.title]
+                let hay = (labels + labels.map(BrowserLocalization.text) + item.words + item.keys).joined(separator: " ").lowercased()
                 return words.allSatisfy { hay.contains($0) }
             }
             .sorted { (order.firstIndex(of: $0.page) ?? 0, groupOrder($0.group)) < (order.firstIndex(of: $1.page) ?? 0, groupOrder($1.group)) }
@@ -901,28 +901,28 @@ enum SettingsIndex {
     /// What a dimmed dependent row says instead of its own line.
     static func needs(_ item: SettingsItem) -> String {
         switch item.id {
-        case "pages.dusk": return "Only while Search isn't set to Light"
-        case "inspector.dark": return "Only while Search isn't set to Dark"
-        case "toolbar.left", "tabs.compact", "address.width": return "Only with the tabs across the top"
-        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return "Only with titles in the column"
-        case "tabs.liquid": return LiquidTab.available ? "Only with titles in the column, or the tabs across the top" : "Liquid Glass needs macOS 26"
-        case "window.glass.style": return GlassStyle.liquidAvailable ? "Only with Glass on" : "Liquid Glass needs macOS 26"
-        case "window.glass.clear", "window.glass.grain": return "With spaces on, in the space's menu › Colour…"
-        case "sidebar.foldIcons": return "Only with the column down a side and not hidden until the edge"
-        case "icloud.erase": return "Only while Sync with iCloud is on"
-        case "tabs.clickKeepsName": return "Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off"
-        case "tabs.clickAddressOnly": return "Has no effect while Double click to rename or Clicking the tab you're on keeps its name is on"
-        case "tabs.clickRenames": return "Only with titles in the column or tabs across the top"
-        case "profiles.oneWindow": return "Only with more than one profile"
-        case "spaces.links", "links.ask", "spaces.buttons": return "Only with Spaces on"
-        case "sidebar.player": return "Only with titles in the sidebar"
-        case "tabs.frontBeside": return "Only with New tab position on After current"
-        case "newtab.recent", "newtab.arc": return "Only with the new tab in a floating field"
-        case "mail.default": return "Only with a webmail chosen for email links"
-        case "links.peek.stays": return "Only when links or pins open peeks"
-        case "launcher.key": return "Only with the address field from any app on"
-        case "bookmarks.side": return "Only with the bookmarks bar shown and the tabs down a side"
-        default: return "Only with the tabs down a side"
+        case "pages.dusk": return BrowserLocalization.text("Only while Search isn't set to Light")
+        case "inspector.dark": return BrowserLocalization.text("Only while Search isn't set to Dark")
+        case "toolbar.left", "tabs.compact", "address.width": return BrowserLocalization.text("Only with the tabs across the top")
+        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return BrowserLocalization.text("Only with titles in the column")
+        case "tabs.liquid": return LiquidTab.available ? BrowserLocalization.text("Only with titles in the column, or the tabs across the top") : BrowserLocalization.text("Liquid Glass needs macOS 26")
+        case "window.glass.style": return GlassStyle.liquidAvailable ? BrowserLocalization.text("Only with Glass on") : BrowserLocalization.text("Liquid Glass needs macOS 26")
+        case "window.glass.clear", "window.glass.grain": return BrowserLocalization.text("With spaces on, in the space's menu › Colour…")
+        case "sidebar.foldIcons": return BrowserLocalization.text("Only with the column down a side and not hidden until the edge")
+        case "icloud.erase": return BrowserLocalization.text("Only while Sync with iCloud is on")
+        case "tabs.clickKeepsName": return BrowserLocalization.text("Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off")
+        case "tabs.clickAddressOnly": return BrowserLocalization.text("Has no effect while Double click to rename or Clicking the tab you're on keeps its name is on")
+        case "tabs.clickRenames": return BrowserLocalization.text("Only with titles in the column or tabs across the top")
+        case "profiles.oneWindow": return BrowserLocalization.text("Only with more than one profile")
+        case "spaces.links", "links.ask", "spaces.buttons": return BrowserLocalization.text("Only with Spaces on")
+        case "sidebar.player": return BrowserLocalization.text("Only with titles in the sidebar")
+        case "tabs.frontBeside": return BrowserLocalization.text("Only with New tab position on After current")
+        case "newtab.recent", "newtab.arc": return BrowserLocalization.text("Only with the new tab in a floating field")
+        case "mail.default": return BrowserLocalization.text("Only with a webmail chosen for email links")
+        case "links.peek.stays": return BrowserLocalization.text("Only when links or pins open peeks")
+        case "launcher.key": return BrowserLocalization.text("Only with the address field from any app on")
+        case "bookmarks.side": return BrowserLocalization.text("Only with the bookmarks bar shown and the tabs down a side")
+        default: return BrowserLocalization.text("Only with the tabs down a side")
         }
     }
 }
@@ -938,10 +938,10 @@ enum TabsLayout: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .top: return "Top"
-        case .left: return "Left"
-        case .right: return "Right"
-        case .icons: return "Icons only"
+        case .top: return BrowserLocalization.text("Top")
+        case .left: return BrowserLocalization.text("Left")
+        case .right: return BrowserLocalization.text("Right")
+        case .icons: return BrowserLocalization.text("Icons only")
         }
     }
 }
@@ -950,11 +950,15 @@ enum TabsLayout: String, CaseIterable, Identifiable {
 enum SleepChoice: String, CaseIterable, Identifiable {
     case never, later, normal, sooner
     var id: String { rawValue }
-    var title: String { self == .never ? "Never" : pace!.title }
+    var title: String { self == .never ? BrowserLocalization.text("Never") : pace!.title }
     var pace: SleepPace? { SleepPace(rawValue: rawValue) }
     var detail: String {
-        guard let pace else { return "Every tab keeps its page, however long you leave it." }
-        return pace.detail.replacingOccurrences(of: ".", with: "") + ", a tab rests and wakes when you go back to it."
+        guard let pace else { return BrowserLocalization.text("Every tab keeps its page, however long you leave it.") }
+        switch pace {
+        case .later: return BrowserLocalization.text("After two hours away, a tab rests and wakes when you go back to it.")
+        case .normal: return BrowserLocalization.text("After half an hour away, a tab rests and wakes when you go back to it.")
+        case .sooner: return BrowserLocalization.text("After ten minutes away, a tab rests and wakes when you go back to it.")
+        }
     }
 }
 
@@ -964,9 +968,9 @@ enum FloatOwn: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .never: return "Never"
-        case .tabs: return "Switching tabs"
-        case .tabsOrApps: return "Tabs or apps"
+        case .never: return BrowserLocalization.text("Never")
+        case .tabs: return BrowserLocalization.text("Switching tabs")
+        case .tabsOrApps: return BrowserLocalization.text("Tabs or apps")
         }
     }
 }
@@ -976,7 +980,7 @@ enum FloatOwn: String, CaseIterable, Identifiable {
 enum PeekChoice: String, CaseIterable, Identifiable {
     case off, shift, optionShift, optionCommand
     var id: String { rawValue }
-    var title: String { self == .off ? "Off" : click!.title }
+    var title: String { self == .off ? BrowserLocalization.text("Off") : click!.title }
     var click: PeekClick? { PeekClick(rawValue: rawValue) }
 }
 
@@ -1071,7 +1075,7 @@ extension Preferences {
         if tabLife == .never { tabLife = .halfDay; changed.append("tabs close after 12 hours") }
         if floatOwn == .never { floatOwn = .tabs; changed.append("the video floats on its own") }
         if !swipeBackCloses { swipeBackCloses = true; changed.append("swipe back closes a link's tab") }
-        if !peeksLinks { peekChoice = .shift; changed.append("Shift-click peeks at a link") }
+        if !peeksLinks { peekChoice = .shift; changed.append(BrowserLocalization.text("Shift-click peeks at a link")) }
         return changed
     }
 
@@ -1124,7 +1128,7 @@ final class LikeArc: ObservableObject {
     func undoable(_ prefs: Preferences) -> Bool { before != nil && prefs.looksLikeArc }
 
     static func said(_ changed: [String]) -> String {
-        changed.isEmpty ? "Already set up like Arc" : "Turned on: " + changed.joined(separator: ", ")
+        changed.isEmpty ? BrowserLocalization.text("Already set up like Arc") : "Turned on: " + changed.joined(separator: ", ")
     }
 }
 

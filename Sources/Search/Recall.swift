@@ -53,12 +53,12 @@ struct HistoryPanel: View {
     private var clearing: Bool { browser.recallMode == .clearing }
 
     var body: some View {
-        Plate("History", width: 600, close: { browser.recalling = false }) {
+        Plate(BrowserLocalization.text("History"), width: 600, close: { browser.recalling = false }) {
             VStack(alignment: .leading, spacing: 14) {
-                Hunt(text: $browser.recallHunt, prompt: "Search everywhere you have been", focus: $hunting)
+                Hunt(text: $browser.recallHunt, prompt: BrowserLocalization.text("Search everywhere you have been"), focus: $hunting)
 
                 if traces.isEmpty {
-                    Card { Nothing(browser.recallHunt.isEmpty ? "Nothing yet." : "Nothing matches.") }
+                    Card { Nothing(browser.recallHunt.isEmpty ? BrowserLocalization.text("Nothing yet.") : BrowserLocalization.text("Nothing matches.")) }
                 } else {
                     // Lazy: only the lines in view are made. Two thousand of
                     // them, each with its icon, took the panel a third of a
@@ -113,11 +113,11 @@ struct HistoryPanel: View {
                 sweeps
             } else {
                 HStack {
-                    Text(traces.count == 1 ? "1 page" : "\(traces.count) pages")
+                    Text(traces.count == 1 ? BrowserLocalization.text("1 page") : BrowserLocalization.format("%1$@ pages", "\(traces.count)"))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                     Spacer()
-                    Pill("Clear…") { withAnimation(Motion.settle) { browser.recallMode = .clearing } }
+                    Pill(BrowserLocalization.text("Clear…")) { withAnimation(Motion.settle) { browser.recallMode = .clearing } }
                 }
             }
         }
@@ -136,18 +136,18 @@ struct HistoryPanel: View {
     private var sweeps: some View {
         VStack(alignment: .leading, spacing: 10) {
             Card {
-                Line("History", historyDetail) {
+                Line(BrowserLocalization.text("History"), historyDetail) {
                     let scopes = browser.historyScopes
                     if !scopes.isEmpty {
                         Picker("", selection: $clearsIn) {
-                            Text("All Spaces").tag(UUID?.none)
+                            Text(BrowserLocalization.text("All Spaces")).tag(UUID?.none)
                             ForEach(scopes, id: \.space) { Text($0.name).tag(UUID?.some($0.space)) }
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
                         .fixedSize()
                     }
-                    Pill("Clear") {
+                    Pill(BrowserLocalization.text("Clear")) {
                         browser.clearHistory(in: scopes.contains { $0.space == clearsIn } ? clearsIn : nil)
                         clearsIn = nil
                         refresh()
@@ -155,17 +155,17 @@ struct HistoryPanel: View {
                     }
                 }
                 Rule()
-                Line("Cookies and sign-ins", "Signs you out of every site") {
-                    Pill("Sign out of everything") { browser.clearSites() }
+                Line(BrowserLocalization.text("Cookies and sign-ins"), BrowserLocalization.text("Signs you out of every site")) {
+                    Pill(BrowserLocalization.text("Sign out of everything")) { browser.clearSites() }
                 }
                 Rule()
-                Line("Cache", "Only what was fetched to draw pages") {
-                    Pill("Clear") { browser.clearCache() }
+                Line(BrowserLocalization.text("Cache"), BrowserLocalization.text("Only what was fetched to draw pages")) {
+                    Pill(BrowserLocalization.text("Clear")) { browser.clearCache() }
                 }
             }
             HStack {
                 Spacer()
-                Pill("Back") { withAnimation(Motion.settle) { browser.recallMode = .history } }
+                Pill(BrowserLocalization.text("Back")) { withAnimation(Motion.settle) { browser.recallMode = .history } }
             }
         }
         .transition(.opacity)
@@ -173,9 +173,9 @@ struct HistoryPanel: View {
 
     private var historyDetail: String {
         guard let clearsIn, let scope = browser.historyScopes.first(where: { $0.space == clearsIn }) else {
-            return "Everywhere you have been"
+            return BrowserLocalization.text("Everywhere you have been")
         }
-        return "Where you have been in \(scope.name)"
+        return BrowserLocalization.format("Where you have been in %1$@", "\(scope.name)")
     }
 
     private func refresh() {
@@ -250,7 +250,7 @@ struct HistoryPanel: View {
                 }
                 Spacer(minLength: 8)
                 if hovering {
-                    Quick("Remove", tint: .red.opacity(0.75), act: forget)
+                    Quick(BrowserLocalization.text("Remove"), tint: .red.opacity(0.75), act: forget)
                 } else {
                     Text(When.clock(trace.last))
                         .font(.system(size: 11.5))
@@ -298,10 +298,10 @@ struct DownloadsPanel: View {
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 Spacer(minLength: 0)
-                Door(icon: "folder", help: "Open the Downloads Folder") {
+                Door(icon: "folder", help: BrowserLocalization.text("Open the Downloads Folder")) {
                     NSWorkspace.shared.open(browser.downloadsFolder)
                 }
-                if let close { Door(icon: "xmark", help: "Close", act: close) }
+                if let close { Door(icon: "xmark", help: BrowserLocalization.text("Close"), act: close) }
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
@@ -313,7 +313,7 @@ struct DownloadsPanel: View {
                 Rectangle().fill(Palette.hairline).frame(height: 1)
                 HStack {
                     Spacer()
-                    Pill("Clear list") { loot.forgetAll() }
+                    Pill(BrowserLocalization.text("Clear list")) { loot.forgetAll() }
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -323,17 +323,17 @@ struct DownloadsPanel: View {
     }
 
     private var plate: some View {
-        Plate("Downloads", width: 560, close: close ?? { browser.hoarding = false }) {
+        Plate(BrowserLocalization.text("Downloads"), width: 560, close: close ?? { browser.hoarding = false }) {
             list
         } foot: {
             HStack {
-                Text(loot.kept.isEmpty ? "Files land in \(browser.downloadsFolder.lastPathComponent)"
-                     : "Clearing the list leaves the files where they are")
+                Text(loot.kept.isEmpty ? BrowserLocalization.format("Files land in %1$@", "\(browser.downloadsFolder.lastPathComponent)")
+                     : BrowserLocalization.text("Clearing the list leaves the files where they are"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                 Spacer()
                 if !loot.kept.isEmpty {
-                    Pill("Clear list") { loot.forgetAll() }
+                    Pill(BrowserLocalization.text("Clear list")) { loot.forgetAll() }
                 }
             }
         }
@@ -342,13 +342,13 @@ struct DownloadsPanel: View {
     @ViewBuilder
     private var list: some View {
         if fetches.entries.isEmpty && loot.kept.isEmpty {
-            Card { Nothing("Nothing downloaded yet.") }
+            Card { Nothing(BrowserLocalization.text("Nothing downloaded yet.")) }
         } else {
             FadingScroll {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     if !fetches.entries.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Caption("Current downloads")
+                            Caption(BrowserLocalization.text("Current downloads"))
                             Card {
                                 ForEach(Array(fetches.entries.enumerated()), id: \.element.id) { index, entry in
                                     if index > 0 { Rule() }
@@ -366,7 +366,7 @@ struct DownloadsPanel: View {
 
                     if !loot.kept.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Caption("Completed")
+                            Caption(BrowserLocalization.text("Completed"))
                             Card {
                                 ForEach(Array(loot.kept.enumerated()), id: \.element.id) { index, keep in
                                     if index > 0 { Rule() }
@@ -457,7 +457,7 @@ struct DownloadsPanel: View {
         private var bytes: String {
             guard entry.totalBytes > 0 else { return received + " downloaded" }
             let total = ByteCountFormatter.string(fromByteCount: entry.totalBytes, countStyle: .file)
-            return "\(received) of \(total)"
+            return BrowserLocalization.format("%1$@ of %2$@", "\(received)", "\(total)")
         }
 
         private var stateLabel: String {
@@ -465,7 +465,7 @@ struct DownloadsPanel: View {
             case .downloading: return entry.stalled ? "Stalled" : "Downloading"
             case .pausing: return entry.stopping
             case .paused: return "Paused"
-            case .resuming: return "Resuming…"
+            case .resuming: return BrowserLocalization.text("Resuming…")
             case .failed: return "Failed"
             }
         }
@@ -520,7 +520,7 @@ struct DownloadsPanel: View {
                         }
                     }
                     if case .failed = entry.state {
-                        Text(entry.errorDescription ?? "The download failed.")
+                        Text(entry.errorDescription ?? BrowserLocalization.text("The download failed."))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -544,39 +544,39 @@ struct DownloadsPanel: View {
             switch entry.state {
             case .downloading:
                 HStack(spacing: 4) {
-                    if entry.canPause { Quick("Pause", act: pause) }
-                    Quick("Cancel", act: cancel)
+                    if entry.canPause { Quick(BrowserLocalization.text("Pause"), act: pause) }
+                    Quick(BrowserLocalization.text("Cancel"), act: cancel)
                 }
             case .pausing:
                 HStack(spacing: 4) {
                     Quick(entry.stopping, act: {})
                         .disabled(true)
-                    Quick("Cancel", act: cancel)
+                    Quick(BrowserLocalization.text("Cancel"), act: cancel)
                 }
             case .paused:
                 HStack(spacing: 4) {
                     if entry.canResume {
-                        Quick("Resume", act: resume)
+                        Quick(BrowserLocalization.text("Resume"), act: resume)
                     } else if entry.canRetry {
-                        Quick("Retry", act: retry)
-                            .help("Start the download again from the beginning")
+                        Quick(BrowserLocalization.text("Retry"), act: retry)
+                            .help(BrowserLocalization.text("Start the download again from the beginning"))
                     }
-                    Quick("Remove", act: cancel)
+                    Quick(BrowserLocalization.text("Remove"), act: cancel)
                 }
             case .resuming:
                 HStack(spacing: 4) {
-                    Quick("Resuming…", act: {})
+                    Quick(BrowserLocalization.text("Resuming…"), act: {})
                         .disabled(true)
-                    Quick("Cancel", act: cancel)
+                    Quick(BrowserLocalization.text("Cancel"), act: cancel)
                 }
             case .failed:
                 HStack(spacing: 4) {
-                    if entry.canResume { Quick("Resume", act: resume) }
+                    if entry.canResume { Quick(BrowserLocalization.text("Resume"), act: resume) }
                     if entry.canRetry {
-                        Quick("Retry", act: retry)
-                            .help("Start the download again from the beginning")
+                        Quick(BrowserLocalization.text("Retry"), act: retry)
+                            .help(BrowserLocalization.text("Start the download again from the beginning"))
                     }
-                    Quick("Remove", act: cancel)
+                    Quick(BrowserLocalization.text("Remove"), act: cancel)
                 }
             }
         }
@@ -609,8 +609,8 @@ struct DownloadsPanel: View {
                 }
                 Spacer(minLength: 8)
                 if hovering {
-                    if keep.stillThere { Quick("Show in Finder", act: reveal) }
-                    Quick("Remove", tint: .red.opacity(0.75), act: forget)
+                    if keep.stillThere { Quick(BrowserLocalization.text("Show in Finder"), act: reveal) }
+                    Quick(BrowserLocalization.text("Remove"), tint: .red.opacity(0.75), act: forget)
                 }
             }
             .padding(.horizontal, 14)
@@ -652,7 +652,7 @@ struct DownloadsPanel: View {
         let address: String
 
         var body: some View {
-            Button("Copy Address") {
+            Button(BrowserLocalization.text("Copy Address")) {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(address, forType: .string)
             }

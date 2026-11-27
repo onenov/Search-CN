@@ -42,7 +42,7 @@ final class FetchEntry: ObservableObject, Identifiable {
     }
 
     /// What the row says while WebKit is stopping it.
-    var stopping: String { pendingStop == .cancel ? "Cancelling…" : "Pausing…" }
+    var stopping: String { pendingStop == .cancel ? BrowserLocalization.text("Cancelling…") : BrowserLocalization.text("Pausing…") }
     var canPause: Bool { state == .downloading && request.map(Self.replayable) == true }
     var canResume: Bool {
         (state == .paused || state == .failed) && resumeData != nil && store != nil
@@ -178,7 +178,7 @@ final class FetchEntry: ObservableObject, Identifiable {
     /// only Retry, to a name of its own, is left.
     func lostPartialFile() {
         resumeData = nil
-        errorDescription = "The file changed while the download was stopped."
+        errorDescription = BrowserLocalization.text("The file changed while the download was stopped.")
         state = .failed
     }
 
@@ -196,7 +196,7 @@ final class FetchEntry: ObservableObject, Identifiable {
         } else {
             // WKDownload explicitly returns nil when its server cannot
             // produce resume data. Retry stays, where it may.
-            errorDescription = "The server doesn't let this download pause."
+            errorDescription = BrowserLocalization.text("The server doesn't let this download pause.")
             state = .failed
         }
     }
@@ -289,7 +289,7 @@ final class FetchEntry: ObservableObject, Identifiable {
 
     private static func reason(for error: Error) -> String {
         let text = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
-        return text.isEmpty ? "The download failed for an unknown reason." : text
+        return text.isEmpty ? BrowserLocalization.text("The download failed for an unknown reason.") : text
     }
 
     private func trackPartialFile() {
@@ -798,7 +798,7 @@ struct FetchDoor: View {
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
-            .shortcutHelp("Downloads", "history.downloads")
+            .shortcutHelp(BrowserLocalization.text("Downloads"), "history.downloads")
             .background(ButtonSpot { view in
                 spot.view = view
                 if live { browser.doorSpot.view = view }

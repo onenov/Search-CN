@@ -34,13 +34,13 @@ enum TileAddress {
 
         var said: String {
             switch self {
-            case .empty: "Type the site\u{2019}s address."
-            case .tooLong: "That address is too long for a tile."
-            case .scheme: "Only a website\u{2019}s address, http or https, can be a tile."
-            case .notAddress: "That isn\u{2019}t a website\u{2019}s address."
-            case .credentials: "An address with a name or password in it can\u{2019}t be a tile."
-            case .full: "There\u{2019}s room for \(HomeTiles.most) tiles."
-            case .already: "That site is a tile already."
+            case .empty: BrowserLocalization.text("Type the site\u{2019}s address.")
+            case .tooLong: BrowserLocalization.text("That address is too long for a tile.")
+            case .scheme: BrowserLocalization.text("Only a website\u{2019}s address, http or https, can be a tile.")
+            case .notAddress: BrowserLocalization.text("That isn\u{2019}t a website\u{2019}s address.")
+            case .credentials: BrowserLocalization.text("An address with a name or password in it can\u{2019}t be a tile.")
+            case .full: BrowserLocalization.format("There’s room for %1$@ tiles.", "\(HomeTiles.most)")
+            case .already: BrowserLocalization.text("That site is a tile already.")
             }
         }
     }
@@ -212,7 +212,7 @@ extension Browser {
         guard prefs.homeTiles, !tab.shy, let url = tab.address else { return .notAddress }
         switch bookmarks.addTile(name: tab.label, url: url) {
         case .success:
-            announce("Added to new tabs")
+            announce(BrowserLocalization.text("Added to new tabs"))
             return nil
         case let .failure(problem):
             announce(problem.said)
@@ -495,9 +495,9 @@ struct HomeTiles: View {
         .focused($focus, equals: .tile(tile.id))
         .onKeyPress(phases: .down) { press in key(press, tile: tile, at: index, editable: editable) }
         .contextMenu {
-            Button("Open in New Tab") { if let url { browser.open(url, foreground: true, from: browser.active) } }
+            Button(BrowserLocalization.text("Open in New Tab")) { if let url { browser.open(url, foreground: true, from: browser.active) } }
             if editable {
-                Button("Edit\u{2026}") { begin(.tile(tile.id)) }
+                Button(BrowserLocalization.text("Edit\u{2026}")) { begin(.tile(tile.id)) }
                 Button("Remove") { remove(tile.id) }
             }
         }
@@ -507,7 +507,7 @@ struct HomeTiles: View {
         .accessibilityLabel(Text(verbatim: label))
         .accessibilityValue(Text(verbatim: site))
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint(editable ? "Opens the site. Actions to edit, move or remove it." : "Opens the site.")
+        .accessibilityHint(editable ? BrowserLocalization.text("Opens the site. Actions to edit, move or remove it.") : BrowserLocalization.text("Opens the site."))
         .accessibilityAction { open(tile) }
         .modifier(TileActions(on: editable,
                               edit: { begin(.tile(tile.id)) },
@@ -597,9 +597,9 @@ struct HomeTiles: View {
             default: return .ignored
             }
         }
-        .help("Add a site")
+        .help(BrowserLocalization.text("Add a site"))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Add a site")
+        .accessibilityLabel(BrowserLocalization.text("Add a site"))
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { begin(.new) }
     }
@@ -613,7 +613,7 @@ struct HomeTiles: View {
     private func editor(_ editing: Editing) -> some View {
         let isNew = editing == .new
         return VStack(alignment: .leading, spacing: 8) {
-            Text(isNew ? "Add a site" : "Edit site")
+            Text(isNew ? BrowserLocalization.text("Add a site") : BrowserLocalization.text("Edit site"))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(Palette.ink)
             field("Name", text: $name, focus: .name)
@@ -637,7 +637,7 @@ struct HomeTiles: View {
                 Spacer()
                 Button("Cancel", action: close)
                     .controlSize(.small)
-                Button(isNew ? "Add" : "Save", action: save)
+                Button(isNew ? BrowserLocalization.text("Add") : BrowserLocalization.text("Save"), action: save)
                     .controlSize(.small)
                     .disabled(address.trimmingCharacters(in: .whitespaces).isEmpty)
             }
@@ -647,11 +647,11 @@ struct HomeTiles: View {
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Palette.hairline))
         .onExitCommand(perform: close)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(isNew ? "Add a site" : "Edit site")
+        .accessibilityLabel(isNew ? BrowserLocalization.text("Add a site") : BrowserLocalization.text("Edit site"))
     }
 
     private func field(_ title: String, text: Binding<String>, focus which: Focus) -> some View {
-        TextField(title, text: text, prompt: Text(which == .address ? "example.com" : "Name"))
+        TextField(title, text: text, prompt: Text(which == .address ? "example.com" : BrowserLocalization.text("Name")))
             .textFieldStyle(.plain)
             .font(.system(size: 12))
             .padding(.horizontal, 9)

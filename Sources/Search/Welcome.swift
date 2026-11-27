@@ -95,7 +95,7 @@ struct WelcomePanel: View {
         VStack(spacing: 22) {
             Plate(size: 72)
             VStack(spacing: 10) {
-                Text("Search")
+                Text(verbatim: "Search")
                     .font(.system(size: 34, weight: .medium))
                     .foregroundStyle(Palette.ink)
                 Text("A browser with nothing in the way. Four megabytes, the engine already in your Mac, and as little around the page as we could manage.")
@@ -114,9 +114,9 @@ struct WelcomePanel: View {
     private var devices: some View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 14) {
-                Choice("Sync with iCloud", "Open tabs, pins, spaces, bookmarks and a few settings, on your iPhone and other Macs. End-to-end encrypted, in your own iCloud.", on: $syncs, plain: true)
+                Choice(BrowserLocalization.text("Sync with iCloud"), BrowserLocalization.text("Open tabs, pins, spaces, bookmarks and a few settings, on your iPhone and other Macs. End-to-end encrypted, in your own iCloud."), on: $syncs, plain: true)
                 Rule(inset: 0)
-                Choice("Handoff", "The page in front shows up on your iPhone and iPad.", on: $handsOff, plain: true)
+                Choice(BrowserLocalization.text("Handoff"), BrowserLocalization.text("The page in front shows up on your iPhone and iPad."), on: $handsOff, plain: true)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
@@ -131,7 +131,7 @@ struct WelcomePanel: View {
 
     private var bring: some View {
         VStack(alignment: .leading, spacing: 22) {
-            heading("Bring things over.", "Passwords go into your keychain, bookmarks into the menu, and history means the address field already knows where you go. Nothing in the other browser changes.")
+            heading(BrowserLocalization.text("Bring things over."), BrowserLocalization.text("Passwords go into your keychain, bookmarks into the menu, and history means the address field already knows where you go. Nothing in the other browser changes."))
 
             let sources = ImportSource.installed()
             let unreadable = Chromium.unreadable()
@@ -150,29 +150,29 @@ struct WelcomePanel: View {
                             selection: Binding(get: { source ?? sources[0] }, set: { source = $0 })
                         )
                     } else {
-                        Text("From \(sources[0].name)")
+                        Text(BrowserLocalization.format("From %1$@", "\(sources[0].name)"))
                             .font(.system(size: 13))
                             .foregroundStyle(Palette.muted)
                     }
                     // What can come from it at all; spaces and open tabs
                     // are in the full sheet (File › Bring Things Over…).
-                    Text("\((source ?? sources[0]).name) can bring: \((source ?? sources[0]).canBringLine.lowercased())")
+                    Text(BrowserLocalization.format("%1$@ can bring: %2$@", "\((source ?? sources[0]).name)", "\((source ?? sources[0]).canBringLine.lowercased())"))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.faint)
                     if importsPasswords {
-                        Choice("Passwords", "macOS will ask once for that browser's keychain key", on: $wantsPasswords)
+                        Choice(BrowserLocalization.text("Passwords"), BrowserLocalization.text("macOS will ask once for that browser's keychain key"), on: $wantsPasswords)
                     } else {
                         Text((source ?? sources[0]).passwordsInPasswordsApp
-                             ? "\((source ?? sources[0]).name) keeps passwords in the Passwords app: export them there, then bring in the file below."
-                             : "Passwords from \((source ?? sources[0]).name) aren't supported yet.")
+                             ? BrowserLocalization.format("%1$@ keeps passwords in the Passwords app: export them there, then bring in the file below.", "\((source ?? sources[0]).name)")
+                             : BrowserLocalization.format("Passwords from %1$@ aren't supported yet.", "\((source ?? sources[0]).name)"))
                             .font(.system(size: 13)).foregroundStyle(Palette.muted)
                     }
-                    Choice("Bookmarks", "Folders and all, behind the bookmark button", on: $wantsBookmarks)
-                    Choice("History", "The last few thousand places, for finishing addresses", on: $wantsHistory)
+                    Choice(BrowserLocalization.text("Bookmarks"), BrowserLocalization.text("Folders and all, behind the bookmark button"), on: $wantsBookmarks)
+                    Choice(BrowserLocalization.text("History"), BrowserLocalization.text("The last few thousand places, for finishing addresses"), on: $wantsHistory)
                 }
 
                 HStack(spacing: 12) {
-                    Big(bringing ? "Bringing…" : "Bring them in", filled: true) { bringAll() }
+                    Big(bringing ? BrowserLocalization.text("Bringing…") : BrowserLocalization.text("Bring them in"), filled: true) { bringAll() }
                         .disabled(bringing || brought != nil || !((importsPasswords && wantsPasswords) || wantsHistory || wantsBookmarks))
                     if bringing { Ring(size: 10) }
                     if let brought {
@@ -194,18 +194,18 @@ struct WelcomePanel: View {
 
             // Safari, a browser on another Mac, one Search can't read: what
             // it exported, bookmarks, passwords or Safari's own ZIP.
-            Pill("From a file another browser exported…") { browser.importFile() }
+            Pill(BrowserLocalization.text("From a file another browser exported…")) { browser.importFile() }
         }
     }
 
     private var hold: some View {
         VStack(alignment: .leading, spacing: 22) {
-            heading("Two ways to hold it.", "Titles down the side, or across the top. The grey slides to the tab you pick either way, and you can change your mind with ⇧⌘S.")
+            heading(BrowserLocalization.text("Two ways to hold it."), BrowserLocalization.text("Titles down the side, or across the top. The grey slides to the tab you pick either way, and you can change your mind with ⇧⌘S."))
             HStack(spacing: 12) {
-                Way(title: "Sidebar", sidebar: true, glyph: prefs.glyph, chosen: prefs.sidebar) {
+                Way(title: BrowserLocalization.text("Sidebar"), sidebar: true, glyph: prefs.glyph, chosen: prefs.sidebar) {
                     withAnimation(Motion.glide) { prefs.sidebar = true }
                 }
-                Way(title: "Tab strip", sidebar: false, glyph: prefs.glyph, chosen: !prefs.sidebar) {
+                Way(title: BrowserLocalization.text("Tab strip"), sidebar: false, glyph: prefs.glyph, chosen: !prefs.sidebar) {
                     withAnimation(Motion.glide) { prefs.sidebar = false }
                 }
             }
@@ -227,23 +227,23 @@ struct WelcomePanel: View {
                 Text("Coming from Arc?")
                     .font(.system(size: 13.5))
                     .foregroundStyle(Palette.ink)
-                Text(arcSaid ?? "Tabs on the left, spaces, pinned rows, and Arc's habits: tabs that close after 12 hours, peek, the floating video.")
+                Text(arcSaid ?? BrowserLocalization.text("Tabs on the left, spaces, pinned rows, and Arc's habits: tabs that close after 12 hours, peek, the floating video."))
                     .font(.system(size: 11.5))
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
             if arcSaid != nil, likeArc.undoable(prefs) {
-                Big("Undo") {
+                Big(BrowserLocalization.text("Undo")) {
                     withAnimation(Motion.glide) { likeArc.undo(prefs) }
                     arcSaid = nil
                 }
             } else if prefs.looksLikeArc {
-                Text(arcSaid == nil ? "Set up like Arc" : "")
+                Text(arcSaid == nil ? BrowserLocalization.text("Set up like Arc") : "")
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.faint)
             } else {
-                Big("Set Up Like Arc") {
+                Big(BrowserLocalization.text("Set Up Like Arc")) {
                     arcSaid = LikeArc.said(withAnimation(Motion.glide) { likeArc.setUp(prefs) })
                 }
             }
@@ -256,7 +256,7 @@ struct WelcomePanel: View {
 
     private var links: some View {
         VStack(alignment: .leading, spacing: 22) {
-            heading("Links from other apps.", "A click in Mail, in Slack, in a PDF — macOS sends it to whichever browser is the default. It can be this one.")
+            heading(BrowserLocalization.text("Links from other apps."), BrowserLocalization.text("A click in Mail, in Slack, in a PDF — macOS sends it to whichever browser is the default. It can be this one."))
             HStack(spacing: 12) {
                 if isDefault {
                     HStack(spacing: 8) {
@@ -267,7 +267,7 @@ struct WelcomePanel: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.ink)
                 } else {
-                    Big("Make Search the default", filled: true) {
+                    Big(BrowserLocalization.text("Make Search the default"), filled: true) {
                         asked = true
                         Links.becomeDefault { _ in isDefault = Links.isDefault }
                     }
@@ -287,25 +287,25 @@ struct WelcomePanel: View {
                     .textCase(.uppercase)
                     .tracking(0.6)
                     .padding(.top, 6)
-                Key("⌘T", "A new tab. Type a place, or words to search.")
-                Key("⌘K", "Every open tab, by name.")
-                Key("⌘,", "Settings, including passwords and updates. ⌘F there finds any setting.")
-                Key("⌃1", "Spaces: separate tabs and sign-ins. Turn them on in Settings › Spaces & Pins, or Set Up Like Arc there.")
-                Key("⌥⌘N", "Split a page in two, ⌥-click a tab to put it beside the page, or drag a tab onto a page; ⌃⌘← and ⌃⌘→ go from one page to the other, and ⌥⌘N again puts them apart.")
-                Key("⌘O", "Links from other apps open in a small window; ⌘O keeps one as a tab. Settings › Browsing.")
-                Key("⌘L", "Suggestions from your search engine as you type — off until you turn them on in Settings › Browsing.")
-                Key("⌘", "Held, it can show each tab's number for ⌘1–9. Settings › Tabs.")
-                Key("⌘,", "A painted wall behind the blank tab, if you want one — Settings › Themes. Off until you choose.")
-                Key("⌘1", "Pressed again on its pin, back to where you were.")
-                Key("⇧⌘P", "Float a video in Search's window, or in macOS's picture in picture. Settings › Browsing.")
-                Key("⌃-click", "Claude or ChatGPT in a side panel beside the page: right-click a tab › Open in Side Panel, or View › Side Panel.")
-                Key("⌘Q", "Search can ask before it quits. Settings › General.")
-                Key("⌘,", "Your Apple passwords, under the sign-in field — Settings › Passwords.")
+                Key("⌘T", BrowserLocalization.text("A new tab. Type a place, or words to search."))
+                Key("⌘K", BrowserLocalization.text("Every open tab, by name."))
+                Key("⌘,", BrowserLocalization.text("Settings, including passwords and updates. ⌘F there finds any setting."))
+                Key("⌃1", BrowserLocalization.text("Spaces: separate tabs and sign-ins. Turn them on in Settings › Spaces & Pins, or Set Up Like Arc there."))
+                Key("⌥⌘N", BrowserLocalization.text("Split a page in two, ⌥-click a tab to put it beside the page, or drag a tab onto a page; ⌃⌘← and ⌃⌘→ go from one page to the other, and ⌥⌘N again puts them apart."))
+                Key("⌘O", BrowserLocalization.text("Links from other apps open in a small window; ⌘O keeps one as a tab. Settings › Browsing."))
+                Key("⌘L", BrowserLocalization.text("Suggestions from your search engine as you type — off until you turn them on in Settings › Browsing."))
+                Key("⌘", BrowserLocalization.text("Held, it can show each tab's number for ⌘1–9. Settings › Tabs."))
+                Key("⌘,", BrowserLocalization.text("A painted wall behind the blank tab, if you want one — Settings › Themes. Off until you choose."))
+                Key("⌘1", BrowserLocalization.text("Pressed again on its pin, back to where you were."))
+                Key("⇧⌘P", BrowserLocalization.text("Float a video in Search's window, or in macOS's picture in picture. Settings › Browsing."))
+                Key("⌃-click", BrowserLocalization.text("Claude or ChatGPT in a side panel beside the page: right-click a tab › Open in Side Panel, or View › Side Panel."))
+                Key("⌘Q", BrowserLocalization.text("Search can ask before it quits. Settings › General."))
+                Key("⌘,", BrowserLocalization.text("Your Apple passwords, under the sign-in field — Settings › Passwords."))
                 if PageTranslator.available {
-                    Key("⌃-click", "Translate a page into your language, on this Mac — nothing is sent anywhere. Right-click the page › Translate Page.")
+                    Key("⌃-click", BrowserLocalization.text("Translate a page into your language, on this Mac — nothing is sent anywhere. Right-click the page › Translate Page."))
                 }
                 if AI.shipped {
-                    Key("⌘,", "AI summaries and questions about a page — off until you turn it on in Settings › AI.")
+                    Key("⌘,", BrowserLocalization.text("AI summaries and questions about a page — off until you turn it on in Settings › AI."))
                 }
             }
         }
@@ -344,7 +344,7 @@ struct WelcomePanel: View {
                     .font(.system(size: 13))
                     .foregroundStyle(Palette.muted)
             }
-            Big(page < pages - 1 ? "Continue" : "Start browsing", filled: true) {
+            Big(page < pages - 1 ? BrowserLocalization.text("Continue") : BrowserLocalization.text("Start browsing"), filled: true) {
                 if page < pages - 1 { forward = true; page += 1 } else { finish() }
             }
             .keyboardShortcut(.defaultAction)

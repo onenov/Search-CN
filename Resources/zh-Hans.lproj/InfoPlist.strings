@@ -1,0 +1,9 @@
+"CFBundleDisplayName" = "Search";
+"CFBundleName" = "Search";
+"NSLocalNetworkUsageDescription" = "Search 使用本地网络访问家中或办公室设备和服务器上的网页，例如以 .local 结尾的网址。";
+"NSCameraUsageDescription" = "网站首次请求使用摄像头时，Search 会询问你并记住你的选择。可以在“设置 › 隐私”中清除这些选择。";
+"NSMicrophoneUsageDescription" = "网站首次请求使用麦克风时，Search 会询问你并记住你的选择。可以在“设置 › 隐私”中清除这些选择。";
+"NSLocationUsageDescription" = "网站请求获取你的位置时，Search 会逐次询问，除非你选择了“始终允许”。可以在“设置 › 隐私”中清除已保存的选择。";
+"NSLocationWhenInUseUsageDescription" = "网站请求获取你的位置时，Search 会逐次询问，除非你选择了“始终允许”。可以在“设置 › 隐私”中清除已保存的选择。";
+"NSDownloadsFolderUsageDescription" = "下载的文件将保存到“下载”文件夹。";
+"NSContactsUsageDescription" = "在表单中选用自动填充时，Search 会从“通讯录”读取你自己的名片。其他人的名片不会被读取，你的名片也不会被复制或保存。";

@@ -241,7 +241,7 @@ enum SessionImport {
                 snapshot.groups[token] = Group(title: titled(found.title, for: nil), collapsed: found.collapsed)
             } else {
                 unnamed += 1
-                snapshot.groups[token] = Group(title: "Group \(unnamed)", collapsed: meta[token]?.collapsed ?? false)
+                snapshot.groups[token] = Group(title: BrowserLocalization.format("Group %1$@", "\(unnamed)"), collapsed: meta[token]?.collapsed ?? false)
             }
         }
         snapshot.found = snapshot.tabs

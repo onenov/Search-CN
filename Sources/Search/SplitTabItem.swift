@@ -96,7 +96,7 @@ struct SplitTabItem: View {
         }
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Split tabs")
+        .accessibilityLabel(BrowserLocalization.text("Split tabs"))
         .animation(Motion.quick, value: hovered)
     }
 
@@ -153,8 +153,8 @@ struct SplitTabItem: View {
                 }
                 .padding(.trailing, 7)
                 .transition(.opacity)
-                .help(tab.id == pages.first?.id ? "Close the left page"
-                      : tab.id == pages.last?.id ? "Close the right page" : "Close this page")
+                .help(tab.id == pages.first?.id ? BrowserLocalization.text("Close the left page")
+                      : tab.id == pages.last?.id ? BrowserLocalization.text("Close the right page") : BrowserLocalization.text("Close this page"))
         }
     }
 }
@@ -197,7 +197,7 @@ private struct SplitTabHalf: View {
     @State private var selectedOnPress = false
 
     private var hovering: Bool { hovered == tab.id }
-    private var title: String { tab.label.isEmpty ? "New Tab" : tab.label }
+    private var title: String { tab.label.isEmpty ? BrowserLocalization.text("New Tab") : tab.label }
     private var playing: Bool { !tab.loading && (tab.noisy || tab.muted) }
     /// Never in a copy that takes no clicks (the map of every space's rows):
     /// a second field there takes the keys and ends the edit (see SideRow).
@@ -267,8 +267,8 @@ private struct SplitTabHalf: View {
         handled
             .accessibilityElement(children: editing ? .contain : .ignore)
             .accessibilityLabel(title)
-            .accessibilityValue(focused ? "Focused page" : "")
-            .accessibilityHint(interactive ? "Click to focus this page; right-click for tab actions" : "")
+            .accessibilityValue(focused ? BrowserLocalization.text("Focused page") : "")
+            .accessibilityHint(interactive ? BrowserLocalization.text("Click to focus this page; right-click for tab actions") : "")
             .accessibilityAction(named: "Focus page") { browser.focusPane(tab) }
             .accessibilityAction(named: "Close tab") { if interactive { browser.closeTab(tab) } }
             .help(title)
@@ -356,7 +356,7 @@ private struct SplitTabHalf: View {
                     Circle()
                         .fill(Palette.muted)
                         .frame(width: 5, height: 5)
-                        .accessibilityLabel("Asking a question")
+                        .accessibilityLabel(BrowserLocalization.text("Asking a question"))
                 }
                 if !narrow {
                     TitleAtRest(label: title, rest: rest, shown: atRest, hovering: hovering,

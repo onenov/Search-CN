@@ -56,7 +56,7 @@ struct Veil: Codable, Identifiable, Equatable {
         var resized: Bool { width != nil || height != nil }
 
         /// What was done, in words, for the list of what was changed here.
-        var done: String { moved && resized ? "Moved and resized" : moved ? "Moved" : "Resized" }
+        var done: String { moved && resized ? BrowserLocalization.text("Moved and resized") : moved ? "Moved" : "Resized" }
     }
 
     /// The name the page's marks give it (data-office-veiled), the same

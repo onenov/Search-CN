@@ -639,7 +639,7 @@ final class Bookmarks {
     /// A folder of your own, its name asked for as a rename's is: inside
     /// `parent`, or at the top level for nil. An empty name makes none.
     func askNewFolder(in parent: Bookmark.ID?, made: @escaping (Bookmark.ID) -> Void = { _ in }) {
-        Ask.name("New Folder", placeholder: "Folder name", confirm: "Make") { name in
+        Ask.name(BrowserLocalization.text("New Folder"), placeholder: BrowserLocalization.text("Folder name"), confirm: BrowserLocalization.text("Make")) { name in
             made(self.insert(.folder(name, []), into: parent).id)
         }
     }
@@ -650,11 +650,11 @@ final class Bookmarks {
         guard node.isFolder, let kids = node.children, !kids.isEmpty else { return remove(node.id) }
         let count = Bookmarks.count(kids)
         let detail = switch count {
-        case 0: "The empty folders in it go too."
-        case 1: "The bookmark in it goes too."
-        default: "The \(count) bookmarks in it go too."
+        case 0: BrowserLocalization.text("The empty folders in it go too.")
+        case 1: BrowserLocalization.text("The bookmark in it goes too.")
+        default: BrowserLocalization.format("The %1$@ bookmarks in it go too.", "\(count)")
         }
-        Ask.sure("Remove \u{201C}\(node.title)\u{201D}?", detail: detail, confirm: "Remove") {
+        Ask.sure(BrowserLocalization.format("Remove “%1$@”?", "\(node.title)"), detail: detail, confirm: BrowserLocalization.text("Remove")) {
             self.remove(node.id)
         }
     }
@@ -666,12 +666,12 @@ final class Bookmarks {
     /// folder; a bookmark left without one is its icon alone on the bar.
     func askRename(_ node: Bookmark) {
         if node.isFolder {
-            Ask.name("Rename Folder", placeholder: node.title, initial: node.title, confirm: "Rename") {
+            Ask.name(BrowserLocalization.text("Rename Folder"), placeholder: node.title, initial: node.title, confirm: BrowserLocalization.text("Rename")) {
                 self.update(node.id, title: $0, url: nil)
             }
         } else {
-            Ask.name("Rename Bookmark", detail: "Without a name, the bookmarks bar shows its icon alone.",
-                     placeholder: node.label, initial: node.title, confirm: "Rename", empty: true) {
+            Ask.name(BrowserLocalization.text("Rename Bookmark"), detail: BrowserLocalization.text("Without a name, the bookmarks bar shows its icon alone."),
+                     placeholder: node.label, initial: node.title, confirm: BrowserLocalization.text("Rename"), empty: true) {
                 self.update(node.id, title: $0, url: nil)
             }
         }
@@ -683,8 +683,8 @@ final class Bookmarks {
     /// line on why, and Cancel keeps the address the bookmark had.
     func askAddress(_ node: Bookmark, typed: String? = nil) {
         guard let current = node.url else { return }
-        let detail = typed.map { "Search can\u{2019}t open \u{201C}\($0)\u{201D} as a page. Cancel keeps the address the bookmark has." }
-        Ask.name("Edit Address", detail: detail, placeholder: "https://example.com", initial: typed ?? current, confirm: "Save") { typed in
+        let detail = typed.map { BrowserLocalization.format("Search can’t open “%1$@” as a page. Cancel keeps the address the bookmark has.", "\($0)") }
+        Ask.name(BrowserLocalization.text("Edit Address"), detail: detail, placeholder: "https://example.com", initial: typed ?? current, confirm: BrowserLocalization.text("Save")) { typed in
             guard let url = Address.url(from: typed) else {
                 DispatchQueue.main.async { self.askAddress(node, typed: typed) }
                 return
@@ -1095,12 +1095,12 @@ struct BookmarkOutline: View {
                     Button("Open", action: open)
                     Divider()
                 }
-                Button("Rename…", action: rename)
+                Button(BrowserLocalization.text("Rename…"), action: rename)
                 if let newFolder {
-                    Button("New Folder Inside…", action: newFolder)
+                    Button(BrowserLocalization.text("New Folder Inside…"), action: newFolder)
                 }
-                Menu("Move to") {
-                    Button("Top Level", action: { moveTo(nil) })
+                Menu(BrowserLocalization.text("Move to")) {
+                    Button(BrowserLocalization.text("Top Level"), action: { moveTo(nil) })
                     let targets = moveTargets()
                     if !targets.isEmpty {
                         Divider()
@@ -1152,7 +1152,7 @@ struct BookmarkDoor: View {
     }
 
     fileprivate static func door(_ browser: Browser, kept: Bool) -> some View {
-        Door(icon: kept ? "bookmark.fill" : "bookmark", help: "Bookmarks") { browser.toggleBookmarks() }
+        Door(icon: kept ? "bookmark.fill" : "bookmark", help: BrowserLocalization.text("Bookmarks")) { browser.toggleBookmarks() }
     }
 
     /// Watches the tab for where it goes and the bookmarks for what is
@@ -1203,12 +1203,12 @@ struct BookmarkCard: View {
             }
 
             HStack(spacing: 8) {
-                Quick("Remove", tint: .red.opacity(0.75)) {
+                Quick(BrowserLocalization.text("Remove"), tint: .red.opacity(0.75)) {
                     close()
                     bookmarks.remove(id)
                 }
                 Spacer(minLength: 0)
-                Pill("Done", filled: true, action: close)
+                Pill(BrowserLocalization.text("Done"), filled: true, action: close)
             }
         }
         .padding(14)
@@ -1226,7 +1226,7 @@ struct BookmarkCard: View {
     private var folder: some View {
         let here = bookmarks.path(to: id)?.last
         return Menu {
-            Button("Top Level") { file(into: nil) }
+            Button(BrowserLocalization.text("Top Level")) { file(into: nil) }
             let folders = Bookmarks.folders(bookmarks.roots)
             if !folders.isEmpty {
                 Divider()
@@ -1237,8 +1237,8 @@ struct BookmarkCard: View {
                 }
             }
             Divider()
-            Button("New Folder\u{2026}") {
-                Ask.name("New Folder", placeholder: "Name", confirm: "Create") { name in
+            Button(BrowserLocalization.text("New Folder\u{2026}")) {
+                Ask.name(BrowserLocalization.text("New Folder"), placeholder: BrowserLocalization.text("Name"), confirm: BrowserLocalization.text("Create")) { name in
                     file(into: bookmarks.insert(.folder(name, []), into: nil).id)
                 }
             }
@@ -1247,7 +1247,7 @@ struct BookmarkCard: View {
                 Image(systemName: "folder")
                     .font(.system(size: 10.5))
                     .foregroundStyle(Palette.muted)
-                Text(here?.title ?? "Top Level")
+                Text(here?.title ?? BrowserLocalization.text("Top Level"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
@@ -1321,7 +1321,7 @@ struct BookmarksDropdown: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if bookmarks.isEmpty {
-                Text("No bookmarks yet")
+                Text(BrowserLocalization.text("No bookmarks yet"))
                     .font(.system(size: 12.5))
                     .foregroundStyle(Palette.muted)
                     .padding(14)
@@ -1341,10 +1341,10 @@ struct BookmarksDropdown: View {
             }
             Divider().overlay(Palette.hairline)
             VStack(spacing: 1) {
-                Foot(browser.pageKept ? "bookmark.fill" : "bookmark", browser.pageKept ? "Edit This Bookmark\u{2026}" : "Add This Page") {
+                Foot(browser.pageKept ? "bookmark.fill" : "bookmark", browser.pageKept ? BrowserLocalization.text("Edit This Bookmark\u{2026}") : BrowserLocalization.text("Add This Page")) {
                     browser.bookmarkCurrent()
                 }
-                Foot(nil, "Manage Bookmarks…") { browser.bookmarking = true }
+                Foot(nil, BrowserLocalization.text("Manage Bookmarks…")) { browser.bookmarking = true }
             }
             .padding(6)
         }
@@ -1431,13 +1431,13 @@ struct BookmarksPanel: View {
     @State private var shown: Bookmark.ID?
 
     var body: some View {
-        Plate("Bookmarks", width: 600, close: { browser.bookmarking = false }) {
+        Plate(BrowserLocalization.text("Bookmarks"), width: 600, close: { browser.bookmarking = false }) {
             VStack(alignment: .leading, spacing: 14) {
-                Hunt(text: $query, prompt: "Search bookmarks", focus: $hunting)
+                Hunt(text: $query, prompt: BrowserLocalization.text("Search bookmarks"), focus: $hunting)
                     .onSubmit(openFirst)
 
                 if bookmarks.isEmpty {
-                    Card { Nothing("Nothing kept yet. Add this page with ⇧⌘B, or bring yours in below.") }
+                    Card { Nothing(BrowserLocalization.text("Nothing kept yet. Add this page with ⇧⌘B, or bring yours in below.")) }
                 } else if !query.isEmpty {
                     found
                 } else {
@@ -1470,14 +1470,14 @@ struct BookmarksPanel: View {
             }
         } foot: {
             HStack(spacing: 8) {
-                Text("Bring in from")
+                Text(BrowserLocalization.text("Bring in from"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
-                Pill("Bring in…") { browser.lead(to: InternalPage(.importing)) }
-                Pill("File…") { browser.importFile() }
+                Pill(BrowserLocalization.text("Bring in…")) { browser.lead(to: InternalPage(.importing)) }
+                Pill(BrowserLocalization.text("File…")) { browser.importFile() }
                 Spacer()
-                Pill("New Folder…") { bookmarks.askNewFolder(in: nil) }
-                Text(bookmarks.count == 1 ? "1 bookmark" : "\(bookmarks.count) bookmarks")
+                Pill(BrowserLocalization.text("New Folder…")) { bookmarks.askNewFolder(in: nil) }
+                Text(bookmarks.count == 1 ? BrowserLocalization.text("1 bookmark") : BrowserLocalization.format("%1$@ bookmarks", "\(bookmarks.count)"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
             }
@@ -1492,7 +1492,7 @@ struct BookmarksPanel: View {
     private var found: some View {
         let hits = bookmarks.matches(query)
         if hits.isEmpty {
-            Card { Nothing("Nothing matches.") }
+            Card { Nothing(BrowserLocalization.text("Nothing matches.")) }
         } else {
             ScrollView {
                 Card {
@@ -1562,7 +1562,7 @@ struct BookmarksPanel: View {
                 }
                 Spacer(minLength: 8)
                 if hovering {
-                    Quick("Show in Folder", act: show)
+                    Quick(BrowserLocalization.text("Show in Folder"), act: show)
                 }
             }
             .padding(.horizontal, 14)
@@ -1573,14 +1573,14 @@ struct BookmarksPanel: View {
             .onHover { hovering = $0 }
             .contextMenu {
                 if let open { Button("Open", action: open) }
-                Button("Show in Folder", action: show)
+                Button(BrowserLocalization.text("Show in Folder"), action: show)
             }
             .animation(Motion.quick, value: hovering)
         }
 
         /// The folders it is in, then the site.
         private var whereabouts: String {
-            let folders = path.isEmpty ? "Top level" : path.joined(separator: " \u{203A} ")
+            let folders = path.isEmpty ? BrowserLocalization.text("Top level") : path.joined(separator: " \u{203A} ")
             guard let host = node.host else { return folders }
             return folders + "  \u{00B7}  " + host
         }
@@ -1679,7 +1679,7 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         if tracking, !menu.items.contains(where: { $0.tag == Self.mark }) { fill(menu) }
     }
 
-    private var menu: NSMenu? { NSApp.mainMenu?.items.first(where: { $0.title == "Bookmarks" })?.submenu }
+    private var menu: NSMenu? { NSApp.mainMenu?.items.first(where: { $0.title == BrowserLocalization.text("Bookmarks") })?.submenu }
 
     /// The window in front's: its profile's bookmarks (see Profiles.swift).
     private var shown: Browser? { Browsers.front.flatMap { !$0.isPopup ? $0 : nil } ?? browser }
@@ -1721,7 +1721,7 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         let menu = NSMenu(title: folder.title)
         let made = items(for: folder.children ?? [])
         if made.isEmpty {
-            let empty = NSMenuItem(title: "Empty", action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: BrowserLocalization.text("Empty"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -1815,7 +1815,7 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         menu.removeAllItems()
         let made = items(for: kids)
         if made.isEmpty {
-            let empty = NSMenuItem(title: "Empty", action: nil, keyEquivalent: "")
+            let empty = NSMenuItem(title: BrowserLocalization.text("Empty"), action: nil, keyEquivalent: "")
             empty.isEnabled = false
             menu.addItem(empty)
         }
@@ -1831,7 +1831,7 @@ final class BookmarkMenu: NSObject, NSMenuDelegate {
         let line = NSMenuItem.separator()
         line.tag = Self.foot
         menu.addItem(line)
-        let item = NSMenuItem(title: "Open All in New Tabs", action: #selector(openAll(_:)), keyEquivalent: "")
+        let item = NSMenuItem(title: BrowserLocalization.text("Open All in New Tabs"), action: #selector(openAll(_:)), keyEquivalent: "")
         item.target = self
         item.representedObject = urls
         item.tag = Self.foot

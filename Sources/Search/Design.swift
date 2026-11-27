@@ -123,9 +123,9 @@ enum Look: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .light: return "Light"
-        case .dark: return "Dark"
-        case .system: return "System"
+        case .light: return BrowserLocalization.text("Light")
+        case .dark: return BrowserLocalization.text("Dark")
+        case .system: return BrowserLocalization.text("System")
         }
     }
 

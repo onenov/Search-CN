@@ -25,12 +25,12 @@ struct HiddenPanel: View {
     }
 
     var body: some View {
-        Plate(browser.hereHost ?? "This page", width: 380, close: { browser.reviewing = false }) {
+        Plate(browser.hereHost ?? BrowserLocalization.text("This page"), width: 380, close: { browser.reviewing = false }) {
             if browser.hereVeils.isEmpty {
-                Card { Nothing("Nothing is hidden here.") }
+                Card { Nothing(BrowserLocalization.text("Nothing is hidden here.")) }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
-                    Caption("Hidden on this site — rest on a line to see it")
+                    Caption(BrowserLocalization.text("Hidden on this site — rest on a line to see it"))
                     ScrollView(showsIndicators: false) {
                         Card {
                             ForEach(Array(browser.hereVeils.enumerated()), id: \.element.id) { index, veil in
@@ -49,10 +49,10 @@ struct HiddenPanel: View {
             }
         } foot: {
             HStack(spacing: 8) {
-                Pill("Hide something…", filled: true) { browser.toggleHiding() }
-                    .shortcutHelp("Hide Something", "view.hide")
+                Pill(BrowserLocalization.text("Hide something…"), filled: true) { browser.toggleHiding() }
+                    .shortcutHelp(BrowserLocalization.text("Hide Something"), "view.hide")
                 if !browser.hereVeils.isEmpty {
-                    Pill("Restore all") { browser.restoreAll() }
+                    Pill(BrowserLocalization.text("Restore all")) { browser.restoreAll() }
                 }
                 Spacer()
             }
@@ -87,7 +87,7 @@ struct HiddenPanel: View {
                 }
                 Spacer(minLength: 8)
 
-                Quick("Restore", act: restore)
+                Quick(BrowserLocalization.text("Restore"), act: restore)
                     .opacity(hovering ? 1 : 0)
             }
             .padding(.horizontal, 14)

@@ -143,7 +143,7 @@ extension Browser {
         }
         ask(from: webView, show: {
             let alert = Dialogs.alert(from: frame, saying: message)
-            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: BrowserLocalization.text("OK"))
             Dialogs.show(alert, over: webView) { _ in completionHandler() }
         }, drop: completionHandler)
     }
@@ -159,8 +159,8 @@ extension Browser {
         }
         ask(from: webView, show: {
             let alert = Dialogs.alert(from: frame, saying: message)
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: BrowserLocalization.text("OK"))
+            alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
             Dialogs.show(alert, over: webView) { answer in
                 completionHandler(answer == .alertFirstButtonReturn)
             }
@@ -181,8 +181,8 @@ extension Browser {
         }
         ask(from: webView, show: {
             let alert = Dialogs.alert(from: frame, saying: prompt)
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: BrowserLocalization.text("OK"))
+            alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
             let field = NSTextField(string: defaultText ?? "")
             field.frame = NSRect(x: 0, y: 0, width: 260, height: 24)
             alert.accessoryView = field
@@ -213,7 +213,7 @@ extension Browser {
         // shows one — it would be a window on the screen of whoever is
         // working beside it — and is answered as cancelled.
         if Store.testing {
-            Dialogs.askedInTest.append("Choose a file (\(frame.securityOrigin.host))")
+            Dialogs.askedInTest.append(BrowserLocalization.format("Choose a file (%1$@)", "\(frame.securityOrigin.host)"))
             return completionHandler(nil)
         }
         ask(from: webView, show: {
@@ -224,7 +224,7 @@ extension Browser {
             panel.resolvesAliases = true
             // The site the file goes to, named.
             let host = frame.securityOrigin.host
-            panel.message = host.isEmpty ? "Choose a file for this page" : "Choose a file for \(host)"
+            panel.message = host.isEmpty ? BrowserLocalization.text("Choose a file for this page") : BrowserLocalization.format("Choose a file for %1$@", "\(host)")
             let finish: (NSApplication.ModalResponse) -> Void = { answer in
                 completionHandler(answer == .OK ? panel.urls : nil)
             }
@@ -298,11 +298,11 @@ extension Browser {
         // Over its own tab only, as a page's own questions are (see ask).
         ask(from: webView, show: {
             let alert = NSAlert()
-            alert.messageText = "\(host) can't prove who it is"
-            alert.informativeText = "Its certificate isn't trusted by this Mac. Someone could be reading what you send. Continue only if you know why it looks like this."
+            alert.messageText = BrowserLocalization.format("%1$@ can't prove who it is", "\(host)")
+            alert.informativeText = BrowserLocalization.text("Its certificate isn't trusted by this Mac. Someone could be reading what you send. Continue only if you know why it looks like this.")
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "Go Back")
-            alert.addButton(withTitle: "Continue Anyway")
+            alert.addButton(withTitle: BrowserLocalization.text("Go Back"))
+            alert.addButton(withTitle: BrowserLocalization.text("Continue Anyway"))
             Dialogs.show(alert, over: webView) { answer in
                 guard answer == .alertSecondButtonReturn else {
                     completionHandler(.cancelAuthenticationChallenge, nil)
@@ -340,19 +340,19 @@ extension Browser {
     ) {
         let space = challenge.protectionSpace
         let alert = NSAlert()
-        alert.messageText = "\(space.host) asks you to sign in"
-        alert.informativeText = space.realm.map { "“\($0)”" } ?? "The site wants a name and a password."
+        alert.messageText = BrowserLocalization.format("%1$@ asks you to sign in", "\(space.host)")
+        alert.informativeText = space.realm.map { "“\($0)”" } ?? BrowserLocalization.text("The site wants a name and a password.")
         if challenge.previousFailureCount > 0 {
-            alert.informativeText += "\nThat wasn't accepted — try again."
+            alert.informativeText += BrowserLocalization.text("\nThat wasn't accepted — try again.")
         }
-        alert.addButton(withTitle: "Sign In")
-        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: BrowserLocalization.text("Sign In"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
 
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
         let name = NSTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
-        name.placeholderString = "Name"
+        name.placeholderString = BrowserLocalization.text("Name")
         let pass = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        pass.placeholderString = "Password"
+        pass.placeholderString = BrowserLocalization.text("Password")
         name.nextKeyView = pass
         box.addSubview(name)
         box.addSubview(pass)
@@ -437,7 +437,7 @@ enum Dialogs {
         // The site's name as the title, so a page can't dress its message up
         // as one from the system or from the browser.
         let host = frame.securityOrigin.host
-        alert.messageText = host.isEmpty ? "This page says" : host
+        alert.messageText = host.isEmpty ? BrowserLocalization.text("This page says") : host
         alert.informativeText = message
         alert.alertStyle = .informational
         return alert

@@ -344,7 +344,7 @@ struct Command: Identifiable {
         Command("history.clearData", "Clear Browsing Data…", .history, KeyCombo("delete", shift: true)) { $0.clearBrowsingData() },
         Command("history.clear", "Clear History", .history, nil) { $0.clearHistory() },
     ] + (1...9).map { number in
-        Command("spaces.\(number)", "Space \(number)", .spaces,
+        Command("spaces.\(number)", BrowserLocalization.format("Space %1$@", "\(number)"), .spaces,
                 KeyCombo(String(number), command: false, control: true)) { browser in
             browser.switchSpace(index: number - 1)
         }
@@ -359,7 +359,7 @@ struct Command: Identifiable {
         Command("profiles.next", "Next Profile", .profiles, nil) { Profiles.step(1, from: $0) },
         Command("profiles.previous", "Previous Profile", .profiles, nil) { Profiles.step(-1, from: $0) },
     ] + (1...9).map { number in
-        Command("profiles.\(number)", "Profile \(number)", .profiles, nil) { Profiles.go(index: number - 1, from: $0) }
+        Command("profiles.\(number)", BrowserLocalization.format("Profile %1$@", "\(number)"), .profiles, nil) { Profiles.go(index: number - 1, from: $0) }
     }
 }
 

@@ -75,9 +75,9 @@ struct ImportPanel: View {
                     Text("Looking on this Mac…").font(.system(size: 12)).foregroundStyle(Palette.muted)
                 }
             } else if sources.isEmpty {
-                Card { Nothing(unreadable.isEmpty ? "No other browser found on this Mac." : "Choose a browser's data folder below to allow Search to read it.") }
+                Card { Nothing(unreadable.isEmpty ? BrowserLocalization.text("No other browser found on this Mac.") : BrowserLocalization.text("Choose a browser's data folder below to allow Search to read it.")) }
             } else {
-                Caption("On this Mac")
+                Caption(BrowserLocalization.text("On this Mac"))
                 Card {
                     ForEach(Array(sources.enumerated()), id: \.element.id) { index, source in
                         if index > 0 { Rule() }
@@ -101,7 +101,7 @@ struct ImportPanel: View {
     }
 
     var body: some View {
-        Plate("Bring things over", width: 580, close: { browser.bringingIn = nil }) {
+        Plate(BrowserLocalization.text("Bring things over"), width: 580, close: { browser.bringingIn = nil }) {
             // As tall as it needs to be, and scrolling past what the window
             // can hold: many browsers, or a small window.
             ViewThatFits(in: .vertical) {
@@ -134,26 +134,26 @@ struct ImportPanel: View {
                 }
                 HStack(spacing: 8) {
                     if brought != nil {
-                        Pill("Show bookmarks") { browser.lead(to: InternalPage(.bookmarks)) }
+                        Pill(BrowserLocalization.text("Show bookmarks")) { browser.lead(to: InternalPage(.bookmarks)) }
                         // The bar is off until it is asked for, and nobody asks
                         // for a row that has nothing in it. Bookmarks having just
                         // arrived is the one moment it is worth offering; the
                         // bar comes in above this page, where it is seen.
                         if marksLanded, !browser.prefs.bookmarksBar {
-                            Pill("Show the bookmarks bar") {
+                            Pill(BrowserLocalization.text("Show the bookmarks bar")) {
                                 withAnimation(Motion.glide) { browser.prefs.bookmarksBar = true }
                             }
                         }
-                        Pill("Show passwords") { browser.lead(to: InternalPage(.passwords)) }
+                        Pill(BrowserLocalization.text("Show passwords")) { browser.lead(to: InternalPage(.passwords)) }
                     } else if let source = pick {
-                        Pill(bringing ? "Bringing…" : "Bring them in", filled: true) { bring(from: source) }
+                        Pill(bringing ? BrowserLocalization.text("Bringing…") : BrowserLocalization.text("Bring them in"), filled: true) { bring(from: source) }
                             .disabled(bringing || !(wantsPasswords || wantsBookmarks || wantsHistory || (wantsExtensions && !fresh(source).isEmpty)
                                                      || (wantsArc && arcCounts[key(source, profile(of: source))] != nil)
                                                      || (wantsTabs && bringsTabs(source))))
                         if bringing { Ring(size: 10) }
                     }
                     Spacer(minLength: 8)
-                    Pill("File…") { browser.importFile() }
+                    Pill(BrowserLocalization.text("File…")) { browser.importFile() }
                         .disabled(bringing)
                 }
             }
@@ -239,7 +239,7 @@ struct ImportPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("Safari — macOS keeps its files from other apps, so it comes over from a file it exports.")
                         Spacer(minLength: 4)
-                        Pill(safariSteps ? "Hide" : "How") { withAnimation(Motion.settle) { safariSteps.toggle() } }
+                        Pill(safariSteps ? BrowserLocalization.text("Hide") : BrowserLocalization.text("How")) { withAnimation(Motion.settle) { safariSteps.toggle() } }
                     }
                     if safariSteps {
                         Text("In Safari, choose File › Export Browsing Data to File…, keep Bookmarks, History and Passwords, and save. Then press File… below and choose the ZIP it made.")
@@ -252,7 +252,7 @@ struct ImportPanel: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(missing.message)
                         Spacer(minLength: 4)
-                        Pill("Choose folder…") { chooseFolder(for: missing.source) }
+                        Pill(BrowserLocalization.text("Choose folder…")) { chooseFolder(for: missing.source) }
                     }
                 }
                 if let folderError {
@@ -276,8 +276,8 @@ struct ImportPanel: View {
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
         panel.directoryURL = source.root.deletingLastPathComponent()
-        panel.message = "Choose \(source.name)'s browser data folder"
-        panel.prompt = "Use Folder"
+        panel.message = BrowserLocalization.format("Choose %1$@'s browser data folder", source.name)
+        panel.prompt = BrowserLocalization.text("Use Folder")
         panel.begin { answer in
             guard answer == .OK, let folder = panel.url else { return }
             looking = true
@@ -308,18 +308,18 @@ struct ImportPanel: View {
         return Card {
             if case .chromium(let chromium) = source,
                let root = Chromium.chosenRoot(for: chromium.name), !Store.testing {
-                Text("From \(root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))")
+                Text(BrowserLocalization.format("From %1$@", "\(root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.muted)
                     .textSelection(.enabled)
                 Rule()
             }
             if let record = ImportRecords.of(source.name) {
-                Line("Brought before", broughtBefore(record)) { EmptyView() }
+                Line(BrowserLocalization.text("Brought before"), broughtBefore(record)) { EmptyView() }
                 Rule()
             }
             if let choices = profiles[source.id], choices.count > 1 {
-                Line("Profile") {
+                Line(BrowserLocalization.text("Profile")) {
                     Picker("", selection: Binding(
                         get: { chosen[source.id] ?? usual[source.id] ?? "" },
                         set: { value in
@@ -329,7 +329,7 @@ struct ImportPanel: View {
                         }
                     )) {
                         ForEach(choices) { profile in
-                            Text(profile.id == usual[source.id] ? "Most recent: \(profile.name)" : profile.name).tag(profile.id)
+                            Text(profile.id == usual[source.id] ? BrowserLocalization.format("Most recent: %1$@", "\(profile.name)") : profile.name).tag(profile.id)
                         }
                         Divider()
                         Text("All profiles").tag("")
@@ -341,14 +341,14 @@ struct ImportPanel: View {
                 Rule()
             }
             // A kind the browser has none of is said so, and can't be picked.
-            Line("Passwords", !source.importsPasswords ? (!source.passwordsInPasswordsApp ? "Not supported for \(source.name)"
+            Line(BrowserLocalization.text("Passwords"), !source.importsPasswords ? (!source.passwordsInPasswordsApp ? "Not supported for \(source.name)"
                                                           : "\(source.name) keeps them in the Passwords app: export them from there and bring in the CSV file") : preview?.passwords == 0 ? "None in \(source.name)" : source.asksForKey
-                 ? "macOS asks once for \(source.name)'s keychain key"
-                 : "Read from \(source.name)'s own files, unless it has a primary password") {
+                 ? BrowserLocalization.format("macOS asks once for %1$@'s keychain key", "\(source.name)")
+                 : BrowserLocalization.format("Read from %1$@'s own files, unless it has a primary password", "\(source.name)")) {
                 option($wantsPasswords, none: !source.importsPasswords || preview?.passwords == 0)
             }
             Rule()
-            Line("Bookmarks", preview?.bookmarks == 0 ? "None in \(source.name)" : "In a “\(source.name)” folder, or at the top if you have none yet") {
+            Line(BrowserLocalization.text("Bookmarks"), preview?.bookmarks == 0 ? BrowserLocalization.format("None in %1$@", "\(source.name)") : BrowserLocalization.format("In a “%1$@” folder, or at the top if you have none yet", "\(source.name)")) {
                 option($wantsBookmarks, none: preview?.bookmarks == 0)
             }
             // Brought before: only what is new comes, unless what came from
@@ -357,20 +357,20 @@ struct ImportPanel: View {
             if wantsBookmarks, preview?.bookmarks != 0, let record = ImportRecords.of(source.name) {
                 Rule()
                 let recorded = !record.bookmarkIDs.isEmpty
-                Line("Replace what came from \(source.name) before",
-                     recorded ? "Its bookmarks from \(record.date.formatted(.dateTime.day().month())) go, and these come fresh; passwords only ever add"
-                              : "Nothing recorded from \(source.name) yet — only what is new comes") {
+                Line(BrowserLocalization.format("Replace what came from %1$@ before", "\(source.name)"),
+                     recorded ? BrowserLocalization.format("Its bookmarks from %1$@ go, and these come fresh; passwords only ever add", "\(record.date.formatted(.dateTime.day().month()))")
+                              : BrowserLocalization.format("Nothing recorded from %1$@ yet — only what is new comes", "\(source.name)")) {
                     option($replaceBookmarks, none: !recorded)
                 }
             }
             Rule()
-            Line("History", preview?.places == 0 ? "None in \(source.name)" : "The last \((preview.map { $0.places } ?? 3000).formatted()) places") {
+            Line(BrowserLocalization.text("History"), preview?.places == 0 ? BrowserLocalization.format("None in %1$@", "\(source.name)") : BrowserLocalization.format("The last %1$@ places", "\((preview.map { $0.places } ?? 3000).formatted())")) {
                 option($wantsHistory, none: preview?.places == 0)
             }
             // Its open tabs and tab groups, asleep at the end of this space.
             if source.readsOpenTabs {
                 Rule()
-                Line("Open tabs & tab groups", tabsDetail(preview, source)) {
+                Line(BrowserLocalization.text("Open tabs & tab groups"), tabsDetail(preview, source)) {
                     option($wantsTabs, none: !bringsTabs(source))
                 }
             }
@@ -378,7 +378,7 @@ struct ImportPanel: View {
             // favourites or Essentials.
             if let arc = arcCounts[key(source, profile(of: source))], arc.spaces + arc.pinned > 0 {
                 Rule()
-                Line("Spaces and pinned tabs", arcDetail(arc, source)) {
+                Line(BrowserLocalization.text("Spaces and pinned tabs"), arcDetail(arc, source)) {
                     Switch(on: $wantsArc)
                 }
                 // Pinned pages only keep their shape as pinned rows, and
@@ -388,10 +388,10 @@ struct ImportPanel: View {
                 // found afterwards.
                 if wantsArc, arc.pinned > 0, !browser.prefs.listsPins {
                     Rule()
-                    Line("Keep them as pinned rows",
+                    Line(BrowserLocalization.text("Keep them as pinned rows"),
                          "As in \(source.name): each pinned page a row with its name, under your pins. Turned on, it stays in Settings › Spaces & Pins › Pinned rows"
                          + (browser.prefs.sidebar ? "" : "; rows show with the tabs down the side")) {
-                        Pill("Turn on pinned rows") {
+                        Pill(BrowserLocalization.text("Turn on pinned rows")) {
                             withAnimation(Motion.glide) { browser.prefs.listsPins = true }
                         }
                     }
@@ -400,9 +400,9 @@ struct ImportPanel: View {
                 // offered here, the moment they would be wanted, as the rows are.
                 if wantsArc, arc.pinned > 0, browser.prefs.listsPins, !browser.prefs.pinFolders {
                     Rule()
-                    Line("Keep its folders as folders",
-                         "As in \(source.name): each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Spaces & Pins › Folders in pinned rows") {
-                        Pill("Turn on folders") {
+                    Line(BrowserLocalization.text("Keep its folders as folders"),
+                         BrowserLocalization.format("As in %1$@: each folder of pinned pages a folder of rows, nested as it was, rather than a tab group. Turned on, it stays in Settings › Spaces & Pins › Folders in pinned rows", "\(source.name)")) {
+                        Pill(BrowserLocalization.text("Turn on folders")) {
                             withAnimation(Motion.glide) { browser.prefs.pinFolders = true }
                         }
                     }
@@ -410,7 +410,7 @@ struct ImportPanel: View {
             }
             if !extensions.isEmpty {
                 Rule()
-                Line("Extensions", "\(extensions.count) found — installed fresh from the Chrome Web Store, you say yes to each one") {
+                Line(BrowserLocalization.text("Extensions"), BrowserLocalization.format("%1$@ found — installed fresh from the Chrome Web Store, you say yes to each one", "\(extensions.count)")) {
                     Switch(on: $wantsExtensions)
                 }
             }
@@ -431,7 +431,7 @@ struct ImportPanel: View {
     }
 
     private func detail(of source: ImportSource) -> String {
-        guard let preview = previews[key(source, profile(of: source))] else { return "Counting…" }
+        guard let preview = previews[key(source, profile(of: source))] else { return BrowserLocalization.text("Counting…") }
         func count(_ n: Int, _ one: String) -> String { n == 1 ? "1 \(one)" : "\(n.formatted()) \(one)s" }
         var parts: [String] = []
         if let choices = profiles[source.id], choices.count > 1 { parts.append("\(choices.count) profiles") }
@@ -446,7 +446,7 @@ struct ImportPanel: View {
         if let record = ImportRecords.of(source.name) {
             parts.append("brought \(record.date.formatted(.dateTime.day().month()))")
         }
-        return parts.isEmpty ? "Nothing to bring in" : parts.joined(separator: " · ")
+        return parts.isEmpty ? BrowserLocalization.text("Nothing to bring in") : parts.joined(separator: " · ")
     }
 
     /// What was brought from it before, in a line: "312 bookmarks, 1,204
@@ -628,18 +628,18 @@ struct ImportPanel: View {
     /// pressed, what it turned on with Undo.
     private var arcOffer: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(arcSaid ?? "Tabs on the left, pinned rows, and Arc's habits too?")
+            Text(arcSaid ?? BrowserLocalization.text("Tabs on the left, pinned rows, and Arc's habits too?"))
                 .font(.system(size: 12.5))
                 .foregroundStyle(arcSaid == nil ? Palette.muted : Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 8)
             if arcSaid != nil, likeArc.undoable(browser.prefs) {
-                Pill("Undo") {
+                Pill(BrowserLocalization.text("Undo")) {
                     withAnimation(Motion.glide) { likeArc.undo(browser.prefs) }
                     arcSaid = nil
                 }
             } else if arcSaid == nil {
-                Pill("Set Up Like Arc", filled: true) {
+                Pill(BrowserLocalization.text("Set Up Like Arc"), filled: true) {
                     arcSaid = LikeArc.said(withAnimation(Motion.glide) { likeArc.setUp(browser.prefs) })
                 }
             }

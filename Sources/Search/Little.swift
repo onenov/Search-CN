@@ -424,7 +424,7 @@ final class LittleWindow: NSObject, NSWindowDelegate {
         guard let url = tab.address else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(markdown ? Browser.markdownLink(tab.label, url) : url.absoluteString, forType: .string)
-        note.say(markdown ? "Link copied" : "Address copied")
+        note.say(markdown ? BrowserLocalization.text("Link copied") : BrowserLocalization.text("Address copied"))
     }
 
     /// Into the browser's row, after the tab on screen (never among the
@@ -553,8 +553,8 @@ struct LittleView: View {
                     .truncationMode(.head)
                 Spacer(minLength: 0)
                 if let keep {
-                    Pill("Open in Search", action: keep)
-                        .help("Open in Search   ⌘O")
+                    Pill(BrowserLocalization.text("Open in Search"), action: keep)
+                        .help(BrowserLocalization.text("Open in Search   ⌘O"))
                 } else {
                     Spacer().frame(width: 64)
                 }
@@ -591,9 +591,9 @@ struct LittleView: View {
         guard let url = arrived ?? opened else { return "" }
         switch url.scheme?.lowercased() {
         case "https": return SiteCard.site(url)
-        case "http": return "Not secure — " + SiteCard.site(url)
-        case "chrome-extension", "webkit-extension": return "Extension page"
-        default: return url.absoluteString == "about:blank" ? "" : "Not a website"
+        case "http": return BrowserLocalization.text("Not secure — ") + SiteCard.site(url)
+        case "chrome-extension", "webkit-extension": return BrowserLocalization.text("Extension page")
+        default: return url.absoluteString == "about:blank" ? "" : BrowserLocalization.text("Not a website")
         }
     }
 

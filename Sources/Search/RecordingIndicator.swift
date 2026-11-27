@@ -220,7 +220,7 @@ struct PillView: View {
                             .background(Palette.ink, in: Capsule())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Stop \(line.name)")
+                    .accessibilityLabel(BrowserLocalization.format("Stop %1$@", "\(line.name)"))
                     if line.dismissible {
                         Button { indicator.dismiss(line.id) } label: {
                             Image(systemName: "xmark")

@@ -281,10 +281,10 @@ extension Browser {
             return finish(nil, false)
         }
         let alert = NSAlert()
-        alert.messageText = "\(host) asks for a certificate"
-        alert.informativeText = "Choose the certificate to identify yourself to this site. It is sent only if you continue."
-        alert.addButton(withTitle: "Continue")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = BrowserLocalization.format("%1$@ asks for a certificate", "\(host)")
+        alert.informativeText = BrowserLocalization.text("Choose the certificate to identify yourself to this site. It is sent only if you continue.")
+        alert.addButton(withTitle: BrowserLocalization.text("Continue"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         let menu = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 360, height: 26), pullsDown: false)
         // Items made one by one, each tagged with its place: addItem(withTitle:)
         // drops a title already there, and two cards can hold certificates

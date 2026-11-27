@@ -535,7 +535,7 @@ enum DiaTabs {
                 return [.item(.init(title: title, url: url))]
             case "group":
                 let inside = kids(node).flatMap { tree($0, depth: depth + 1) }
-                return inside.isEmpty ? [] : [.folder(.init(title: Arc.named(groups[id]?["title"] as? String) ?? "Folder", items: inside))]
+                return inside.isEmpty ? [] : [.folder(.init(title: Arc.named(groups[id]?["title"] as? String) ?? BrowserLocalization.text("Folder"), items: inside))]
             default:
                 return []
             }

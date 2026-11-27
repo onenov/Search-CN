@@ -226,9 +226,9 @@ struct SpaceRouteList: View {
         let choices = SpaceRoutes.choices
         ForEach(prefs.spaceRoutes) { route in
             Rule()
-            Line(route.site, choices.first { $0.id == route.space }.map { "Opens in \($0.name)" }
-                 ?? "Its space is gone, so links open as usual") {
-                Pill("Remove") { SpaceRoutes.remove(route.site) }
+            Line(route.site, choices.first { $0.id == route.space }.map { BrowserLocalization.format("Opens in %1$@", "\($0.name)") }
+                 ?? BrowserLocalization.text("Its space is gone, so links open as usual")) {
+                Pill(BrowserLocalization.text("Remove")) { SpaceRoutes.remove(route.site) }
             }
         }
         Rule()
@@ -247,19 +247,19 @@ struct SpaceRouteList: View {
             .labelsHidden()
             .pickerStyle(.menu)
             .fixedSize()
-            Pill("Add", action: add)
+            Pill(BrowserLocalization.text("Add"), action: add)
                 .disabled(SpaceRoutes.site(typed) == nil)
                 .opacity(SpaceRoutes.site(typed) == nil ? 0.5 : 1)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
         Rule()
-        Line("Everything else", "Default space for links that match no site") {
+        Line(BrowserLocalization.text("Everything else"), BrowserLocalization.text("Default space for links that match no site")) {
             // A deleted space shows as Current space, which is where links go then.
-            Picker("Everything else", selection: Binding(
+            Picker(BrowserLocalization.text("Everything else"), selection: Binding(
                 get: { prefs.spaceForOtherLinks.flatMap { id in choices.contains { $0.id == id } ? id : nil } },
                 set: { prefs.spaceForOtherLinks = $0 })) {
-                Text("Current space").tag(UUID?.none)
+                Text(BrowserLocalization.text("Current space")).tag(UUID?.none)
                 Divider()
                 ForEach(choices, id: \.id) { Text($0.name).tag(Optional($0.id)) }
             }

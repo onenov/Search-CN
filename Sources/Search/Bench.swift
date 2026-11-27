@@ -4378,7 +4378,10 @@ final class Bench {
             // started hidden, so nothing shows on anybody's screen. For the
             // images on the site.
             guard Store.testing else { answer(["error": "picture only works on a --test run"]); return }
-            guard let window = browser.window ?? Links.window, let frame = window.contentView?.superview,
+            guard let window = browser.window ?? Links.window else { answer(["error": "no window"]); return }
+            // The test probe keeps the actual bookmark dropdown off screen.
+            let bookmarkPicture = request["part"] as? String == "bookmarks"
+            guard let frame = bookmarkPicture ? Bench.dropdownHeld?.view : window.contentView?.superview,
                   let path = request["path"] as? String, !path.isEmpty
             else { answer(["error": "picture needs a path"]); return }
             func pages(in view: NSView) -> [WKWebView] {
@@ -4388,7 +4391,7 @@ final class Bench {
             // The page, when WebKit paints (see `pages`): the tab's address
             // loaded afresh in a view of its own in the bench's room, sized
             // as the page is, and pictured there.
-            if !NSApp.isHidden, request["page"] as? Bool != false, let tab = browser.active, let address = tab.address,
+            if !bookmarkPicture, !NSApp.isHidden, request["page"] as? Bool != false, let tab = browser.active, let address = tab.address,
                let live = tab.built, live.window === window {
                 let rect = live.convert(live.bounds, to: nil)
                 guard let chrome = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { answer(["error": "nothing drawn"]); return }
@@ -5262,7 +5265,10 @@ final class Bench {
             // The lights' own slide is a Core Animation one, which a drawing
             // doesn't show: where they are is reported beside each frame.
             guard Store.testing else { answer(["error": "film only works on a --test run"]); return }
-            guard let window = browser.window ?? Links.window, let frame = window.contentView?.superview,
+            guard let window = browser.window ?? Links.window else { answer(["error": "no window"]); return }
+            // The test probe keeps the actual bookmark dropdown off screen.
+            let bookmarkPicture = request["part"] as? String == "bookmarks"
+            guard let frame = bookmarkPicture ? Bench.dropdownHeld?.view : window.contentView?.superview,
                   let path = request["path"] as? String, !path.isEmpty
             else { answer(["error": "film needs something to do and a path"]); return }
             if request["action"] as? String == "select", find(request, in: browser) == nil {

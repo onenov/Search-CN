@@ -90,7 +90,7 @@ enum LinkChooser {
     // MARK: - copy
 
     static func title(sender: String?) -> String {
-        sender.map { "Open a link from \($0)" } ?? "Open a link"
+        sender.map { BrowserLocalization.format("Open a link from %1$@", "\($0)") } ?? BrowserLocalization.text("Open a link")
     }
 
     // MARK: - waiting links

@@ -405,13 +405,13 @@ struct SiteCard: View {
             if let safety {
                 Row(safety.title, submenu: true) { deeper = true }
             }
-            Row("Copy Address", keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
+            Row(BrowserLocalization.text("Copy Address"), keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
             Separator()
-            Row("Print…", keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
+            Row(BrowserLocalization.text("Print…"), keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
             zoom
             blocker
             if let url = tab.pageAddress, ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-                Row("Site Permissions", submenu: true) { showingPermissions = true }
+                Row(BrowserLocalization.text("Site Permissions"), submenu: true) { showingPermissions = true }
             }
             sound
             grounded
@@ -421,11 +421,11 @@ struct SiteCard: View {
             }
             if prefs.keepsSitesAwake, tab.awakeHost != nil {
                 HStack(spacing: 0) {
-                    Text("Keep This Site Awake").font(MenuMetrics.font)
+                    Text(BrowserLocalization.text("Keep This Site Awake")).font(MenuMetrics.font)
                     Spacer(minLength: 24)
                     Switch(on: Binding(get: { browser.keepsAwake(tab) }, set: { browser.keepAwake($0, for: tab) }))
                         .accessibilityRepresentation {
-                            Toggle("Keep This Site Awake", isOn: Binding(get: { browser.keepsAwake(tab) }, set: { browser.keepAwake($0, for: tab) }))
+                            Toggle(BrowserLocalization.text("Keep This Site Awake"), isOn: Binding(get: { browser.keepsAwake(tab) }, set: { browser.keepAwake($0, for: tab) }))
                         }
                         .focusable()
                         .onKeyPress(.space) { browser.keepAwake(!browser.keepsAwake(tab), for: tab); return .handled }
@@ -433,7 +433,7 @@ struct SiteCard: View {
                 .padding(.leading, MenuMetrics.text)
                 .padding(.trailing, MenuMetrics.trailing)
                 .frame(height: MenuMetrics.row)
-                .help(tab.shy ? "Only in this private tab, until it closes. Uses more memory." : "Prevents sleep and automatic closure, even when memory is low. You can still close the tab.")
+                .help(tab.shy ? BrowserLocalization.text("Only in this private tab, until it closes. Uses more memory.") : BrowserLocalization.text("Prevents sleep and automatic closure, even when memory is low. You can still close the tab."))
             }
         }
     }
@@ -444,7 +444,7 @@ struct SiteCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 Header(title: origin)
                 if tab.shy {
-                    Text("Permissions aren't saved in a private tab.")
+                    Text(BrowserLocalization.text("Permissions aren't saved in a private tab."))
                         .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
                         .padding(.horizontal, MenuMetrics.text).padding(.vertical, 8)
                 } else {
@@ -466,13 +466,13 @@ struct SiteCard: View {
                         }.padding(.horizontal, MenuMetrics.text).frame(height: MenuMetrics.row)
                     }
                     if !prefs.siteNotifications {
-                        Text("Notifications are off in Settings › Privacy.")
+                        Text(BrowserLocalization.text("Notifications are off in Settings › Privacy."))
                             .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
                             .frame(width: 230, alignment: .leading)
                             .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)
                     }
                     if [CaptureChoices.Kind.camera, .microphone, .location, .notifications].contains(where: { CaptureChoices.choice($0, origin: origin) == .different }) {
-                        Text("Saved two ways for this site. Pick one to keep.")
+                        Text(BrowserLocalization.text("Saved two ways for this site. Pick one to keep."))
                             .font(.system(size: 11)).foregroundStyle(Color(nsColor: .secondaryLabelColor))
                             .frame(width: 230, alignment: .leading)
                             .padding(.horizontal, MenuMetrics.text).padding(.vertical, 6)
@@ -543,7 +543,7 @@ struct SiteCard: View {
                 .font(MenuMetrics.font)
                 .foregroundStyle(Color(nsColor: .labelColor))
             Spacer(minLength: 24)
-            Step(symbol: "minus", help: "Zoom Out", shortcut: "view.zoomOut") { browser.zoom(by: 1 / 1.1) }
+            Step(symbol: "minus", help: BrowserLocalization.text("Zoom Out"), shortcut: "view.zoomOut") { browser.zoom(by: 1 / 1.1) }
             Button { browser.resetZoom() } label: {
                 Text("\(Int((tab.zoom * 100).rounded()))%")
                     .font(MenuMetrics.font)
@@ -553,8 +553,8 @@ struct SiteCard: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .shortcutHelp("Actual Size", "view.actualSize")
-            Step(symbol: "plus", help: "Zoom In", shortcut: "view.zoomIn") { browser.zoom(by: 1.1) }
+            .shortcutHelp(BrowserLocalization.text("Actual Size"), "view.actualSize")
+            Step(symbol: "plus", help: BrowserLocalization.text("Zoom In"), shortcut: "view.zoomIn") { browser.zoom(by: 1.1) }
         }
         .padding(.leading, MenuMetrics.text)
         .padding(.trailing, MenuMetrics.inset + 4)
@@ -576,7 +576,7 @@ struct SiteCard: View {
 
         var body: some View {
             HStack(spacing: 0) {
-                Text("Play Sound by Itself")
+                Text(BrowserLocalization.text("Play Sound by Itself"))
                     .font(MenuMetrics.font)
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .fixedSize()
@@ -611,7 +611,7 @@ struct SiteCard: View {
 
         var body: some View {
             HStack(spacing: 0) {
-                Text("Block Ads and Trackers")
+                Text(BrowserLocalization.text("Block Ads and Trackers"))
                     .font(MenuMetrics.font)
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .fixedSize()
@@ -621,7 +621,7 @@ struct SiteCard: View {
             .padding(.leading, MenuMetrics.text)
             .padding(.trailing, MenuMetrics.trailing)
             .frame(height: MenuMetrics.row)
-            .help("Turn off here if the site breaks; the page reloads")
+            .help(BrowserLocalization.text("Turn off here if the site breaks; the page reloads"))
             .onChange(of: on) { _, value in
                 Shield.shared.pause(host, !value)
                 reload()
@@ -642,7 +642,7 @@ struct SiteCard: View {
 
         var body: some View {
             HStack(spacing: 0) {
-                Text("Don't Float Videos Here")
+                Text(BrowserLocalization.text("Don't Float Videos Here"))
                     .font(MenuMetrics.font)
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .fixedSize()
@@ -661,7 +661,7 @@ struct SiteCard: View {
 
         var body: some View {
             HStack(spacing: 0) {
-                Text("Darken This Site")
+                Text(BrowserLocalization.text("Darken This Site"))
                     .font(MenuMetrics.font)
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .fixedSize()
@@ -690,7 +690,7 @@ struct SiteCard: View {
 
         var body: some View {
             HStack(spacing: 0) {
-                Text("Developer Mode")
+                Text(BrowserLocalization.text("Developer Mode"))
                     .font(MenuMetrics.font)
                     .foregroundStyle(Color(nsColor: .labelColor))
                     .fixedSize()
@@ -707,7 +707,7 @@ struct SiteCard: View {
             .padding(.leading, MenuMetrics.text)
             .padding(.trailing, MenuMetrics.trailing)
             .frame(height: MenuMetrics.row)
-            .help("The page's whole address and quick tools: Web Inspector, reload ignoring cache, cache off")
+            .help(BrowserLocalization.text("The page's whole address and quick tools: Web Inspector, reload ignoring cache, cache off"))
         }
     }
 
@@ -733,7 +733,7 @@ struct SiteCard: View {
                 .padding(.bottom, 6)
             Separator()
             if let trust = safety.trust {
-                Row(certified == false ? "Show Certificate (Not Valid)…" : "Show Certificate…") {
+                Row(certified == false ? BrowserLocalization.text("Show Certificate (Not Valid)…") : BrowserLocalization.text("Show Certificate…")) {
                     after { SiteCard.show(trust) }
                 }
             }
@@ -764,27 +764,27 @@ struct SiteCard: View {
             // (see Dialogs.trust) gets this far untrusted.
             if certified == false {
                 return Safety(
-                    symbol: "lock.open", title: "Connection is not secure",
-                    detail: "This site's certificate isn't trusted by this Mac. Someone could be reading what you send.",
+                    symbol: "lock.open", title: BrowserLocalization.text("Connection is not secure"),
+                    detail: BrowserLocalization.text("This site's certificate isn't trusted by this Mac. Someone could be reading what you send."),
                     tint: Palette.unsafe, trust: trust
                 )
             }
             if tab.built?.hasOnlySecureContent == false {
                 return Safety(
-                    symbol: "lock.trianglebadge.exclamationmark", title: "Parts of this page are not secure",
-                    detail: "The page came privately, but some of what it shows was fetched over plain http, where anyone on the network could read or change it.",
+                    symbol: "lock.trianglebadge.exclamationmark", title: BrowserLocalization.text("Parts of this page are not secure"),
+                    detail: BrowserLocalization.text("The page came privately, but some of what it shows was fetched over plain http, where anyone on the network could read or change it."),
                     tint: Palette.unsafe, trust: trust
                 )
             }
             return Safety(
-                symbol: "lock", title: "Connection is secure",
-                detail: "Your information (for example, passwords or credit card numbers) is private when it is sent to this site.",
+                symbol: "lock", title: BrowserLocalization.text("Connection is secure"),
+                detail: BrowserLocalization.text("Your information (for example, passwords or credit card numbers) is private when it is sent to this site."),
                 tint: Palette.safe, trust: trust
             )
         case "http":
             return Safety(
-                symbol: "lock.open", title: "Connection is not secure",
-                detail: "Don't enter passwords or credit card numbers here: anything sent to this site can be read on the way.",
+                symbol: "lock.open", title: BrowserLocalization.text("Connection is not secure"),
+                detail: BrowserLocalization.text("Don't enter passwords or credit card numbers here: anything sent to this site can be read on the way."),
                 tint: Palette.unsafe, trust: nil
             )
         default:

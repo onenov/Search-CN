@@ -204,7 +204,7 @@ struct ThemesPage: View {
                                                        ? Palette.ink : Palette.hairline, lineWidth: 1.5))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Colour \(hex)")
+                .accessibilityLabel(BrowserLocalization.format("Colour %1$@", "\(hex)"))
             }
             ColorPicker("Colour", selection: Binding(
                 get: { Color(hex: prefs.homeTuning.solid) },
@@ -233,7 +233,7 @@ struct ThemesPage: View {
                     get: { Color(hex: prefs.homeTuning.gradientB) },
                     set: { prefs.homeTuning.gradientB = $0.hex; prefs.homeTheme = .gradient }), supportsOpacity: false)
             }
-            ThemeSlider(title: "Angle", value: prefs.homeTuning.angle, range: 0...360, unit: "°") {
+            ThemeSlider(title: BrowserLocalization.text("Angle"), value: prefs.homeTuning.angle, range: 0...360, unit: "°") {
                 prefs.homeTuning.angle = $0
                 prefs.homeTheme = .gradient
             }
@@ -253,7 +253,7 @@ struct ThemesPage: View {
             .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Palette.hairline, lineWidth: 1))
             VStack(alignment: .leading, spacing: 8) {
-                Pill("Choose Image…") {
+                Pill(BrowserLocalization.text("Choose Image…")) {
                     // Cancelled, or not copied: what was there stays.
                     guard let kept = HomeTheme.choose() else { return }
                     let old = prefs.homeThemeImage
@@ -262,7 +262,7 @@ struct ThemesPage: View {
                     prefs.homeTheme = .custom
                 }
                 if prefs.homeThemeImage != nil {
-                    Pill("Remove") {
+                    Pill(BrowserLocalization.text("Remove")) {
                         HomeTheme.forget(prefs.homeThemeImage)
                         prefs.homeThemeImage = nil
                         if prefs.homeTheme == .custom { prefs.homeTheme = .off }
@@ -279,16 +279,16 @@ struct ThemesPage: View {
     @ViewBuilder
     private var sliders: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ThemeSlider(title: "Intensity", value: prefs.homeTuning.intensity * 100, range: 0...100, unit: "%") {
+            ThemeSlider(title: BrowserLocalization.text("Intensity"), value: prefs.homeTuning.intensity * 100, range: 0...100, unit: "%") {
                 prefs.homeTuning.intensity = $0 / 100
             }
             if prefs.homeTheme == .stickers {
-                ThemeSlider(title: "Density", value: prefs.homeTuning.density * 100, range: 0...100, unit: "%") {
+                ThemeSlider(title: BrowserLocalization.text("Density"), value: prefs.homeTuning.density * 100, range: 0...100, unit: "%") {
                     prefs.homeTuning.density = $0 / 100
                 }
             }
             if prefs.homeTheme == .stickers {
-                ThemeSlider(title: "Scale", value: prefs.homeTuning.scale * 100, range: 0...100, unit: "%") {
+                ThemeSlider(title: BrowserLocalization.text("Scale"), value: prefs.homeTuning.scale * 100, range: 0...100, unit: "%") {
                     prefs.homeTuning.scale = $0 / 100
                 }
             }

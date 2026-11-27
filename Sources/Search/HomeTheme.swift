@@ -16,12 +16,12 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .off: return "Off"
-            case .wall: return "Wall painting"
-            case .stickers: return "Stickers"
-            case .solid: return "Solid colour"
-            case .gradient: return "Gradient"
-            case .image: return "Image"
+            case .off: return BrowserLocalization.text("Off")
+            case .wall: return BrowserLocalization.text("Wall painting")
+            case .stickers: return BrowserLocalization.text("Stickers")
+            case .solid: return BrowserLocalization.text("Solid colour")
+            case .gradient: return BrowserLocalization.text("Gradient")
+            case .image: return BrowserLocalization.text("Image")
             }
         }
         /// What choosing the family alone puts on the wall.
@@ -51,21 +51,21 @@ enum HomeTheme: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .off: return "Off"
-        case .openRoad: return "Open Road"
-        case .desertHighway: return "Desert Highway"
-        case .coastalCliffs: return "Coastal Cliffs"
-        case .mountainLake: return "Mountain Lake"
-        case .riceTerraces: return "Rice Terraces"
-        case .northernLights: return "Northern Lights"
-        case .saturnRise: return "Saturn Rise"
-        case .moonscape: return "Moonscape"
-        case .cityAtNight: return "City at Night"
-        case .monsoonForest: return "Monsoon Forest"
-        case .stickers: return "Stickers"
-        case .solid: return "Solid colour"
-        case .gradient: return "Gradient"
-        case .custom: return "Image"
+        case .off: return BrowserLocalization.text("Off")
+        case .openRoad: return BrowserLocalization.text("Open Road")
+        case .desertHighway: return BrowserLocalization.text("Desert Highway")
+        case .coastalCliffs: return BrowserLocalization.text("Coastal Cliffs")
+        case .mountainLake: return BrowserLocalization.text("Mountain Lake")
+        case .riceTerraces: return BrowserLocalization.text("Rice Terraces")
+        case .northernLights: return BrowserLocalization.text("Northern Lights")
+        case .saturnRise: return BrowserLocalization.text("Saturn Rise")
+        case .moonscape: return BrowserLocalization.text("Moonscape")
+        case .cityAtNight: return BrowserLocalization.text("City at Night")
+        case .monsoonForest: return BrowserLocalization.text("Monsoon Forest")
+        case .stickers: return BrowserLocalization.text("Stickers")
+        case .solid: return BrowserLocalization.text("Solid colour")
+        case .gradient: return BrowserLocalization.text("Gradient")
+        case .custom: return BrowserLocalization.text("Image")
         }
     }
 
@@ -116,7 +116,7 @@ enum HomeTheme: String, CaseIterable, Identifiable {
         panel.allowedContentTypes = [.image]
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
-        panel.prompt = "Choose"
+        panel.prompt = BrowserLocalization.text("Choose")
         guard panel.runModal() == .OK, let url = panel.url else { return nil }
         return keep(url)
     }
@@ -127,15 +127,15 @@ enum StickerPack: String, CaseIterable, Identifiable, Codable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .space: return "Space"
-        case .roadTrip: return "Road Trip"
-        case .ocean: return "Ocean"
-        case .jungle: return "Jungle"
-        case .streetFood: return "Street Food"
-        case .retroTech: return "Retro Tech"
-        case .weather: return "Weather"
-        case .music: return "Music"
-        case .wonders: return "Wonders"
+        case .space: return BrowserLocalization.text("Space")
+        case .roadTrip: return BrowserLocalization.text("Road Trip")
+        case .ocean: return BrowserLocalization.text("Ocean")
+        case .jungle: return BrowserLocalization.text("Jungle")
+        case .streetFood: return BrowserLocalization.text("Street Food")
+        case .retroTech: return BrowserLocalization.text("Retro Tech")
+        case .weather: return BrowserLocalization.text("Weather")
+        case .music: return BrowserLocalization.text("Music")
+        case .wonders: return BrowserLocalization.text("Wonders")
         case .search: return "Search"
         }
     }
@@ -144,7 +144,7 @@ enum StickerPack: String, CaseIterable, Identifiable, Codable {
 enum GradientPreset: String, CaseIterable, Identifiable {
     case dusk, sea, peach, mint, mono
     var id: String { rawValue }
-    var title: String { rawValue.capitalized }
+    var title: String { BrowserLocalization.text(rawValue.capitalized) }
     var colours: (a: String, b: String, angle: Double) {
         switch self {
         case .dusk: return ("#E9B8A0", "#8E86B8", 150)

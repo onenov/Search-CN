@@ -837,7 +837,7 @@ final class Extensions: NSObject, ObservableObject {
             return
         }
         if installed.contains(where: { $0.id == id }) {
-            browser?.announce("Already installed")
+            browser?.announce(BrowserLocalization.text("Already installed"))
             return
         }
         Task { await install(id: id, confirm: confirm) }
@@ -890,21 +890,21 @@ final class Extensions: NSObject, ObservableObject {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = "Load Extension"
-        panel.message = "Choose the folder that holds the extension's manifest.json."
+        panel.prompt = BrowserLocalization.text("Load Extension")
+        panel.message = BrowserLocalization.text("Choose the folder that holds the extension's manifest.json.")
         guard panel.runModal() == .OK, let source = panel.url else { return }
         installFolder(at: source)
     }
 
     func installFolder(at source: URL, confirm: Bool = true, fromApp: String? = nil) {
         guard FileManager.default.fileExists(atPath: source.appendingPathComponent("manifest.json").path) else {
-            browser?.announce("That folder has no manifest.json")
+            browser?.announce(BrowserLocalization.text("That folder has no manifest.json"))
             return
         }
         let source = URL(fileURLWithPath: Crx.realPath(of: source), isDirectory: true)
         let id = Crx.unpackedID(for: source)
         if installed.contains(where: { $0.id == id }) {
-            browser?.announce("Already installed. Press Reload to take its changes")
+            browser?.announce(BrowserLocalization.text("Already installed. Press Reload to take its changes"))
             return
         }
         let staged = Extensions.stagingFolder(for: id)
@@ -918,7 +918,7 @@ final class Extensions: NSObject, ObservableObject {
                 try ExtensionShims.prepare(staged, fresh: true)
                 try await admit(staged, as: id, fromStore: false, finalFolder: Extensions.folder(for: id), confirm: confirm || !Store.testing, source: source, fromApp: fromApp)
             } catch {
-                browser?.announce("Couldn't install the extension: \(error.localizedDescription)")
+                browser?.announce(BrowserLocalization.format("Couldn't install the extension: %1$@", "\(error.localizedDescription)"))
             }
         }
     }
@@ -940,16 +940,16 @@ final class Extensions: NSObject, ObservableObject {
             if let path = original.source, let staged {
                 let source = URL(fileURLWithPath: path, isDirectory: true)
                 guard FileManager.default.fileExists(atPath: source.appendingPathComponent("manifest.json").path) else {
-                    browser?.announce("The folder \(original.name) was loaded from is gone")
+                    browser?.announce(BrowserLocalization.format("The folder %1$@ was loaded from is gone", "\(original.name)"))
                     return
                 }
                 guard original.sourceKeepsID else {
-                    browser?.announce("\(original.name) wasn't reloaded — its folder now leads somewhere else")
+                    browser?.announce(BrowserLocalization.format("%1$@ wasn't reloaded — its folder now leads somewhere else", "\(original.name)"))
                     return
                 }
                 if original.fromApp != nil {
                     guard await Task.detached(priority: .userInitiated, operation: { SafariApps.still(source) }).value else {
-                        browser?.announce("\(original.name) wasn't reloaded — its app's signature doesn't check out")
+                        browser?.announce(BrowserLocalization.format("%1$@ wasn't reloaded — its app's signature doesn't check out", "\(original.name)"))
                         return
                     }
                 }
@@ -958,14 +958,14 @@ final class Extensions: NSObject, ObservableObject {
                     try Extensions.unlinkOutside(staged)
                     try ExtensionShims.prepare(staged, fresh: true)
                 } catch {
-                    browser?.announce("Couldn't copy \(original.name) again: \(error.localizedDescription)")
+                    browser?.announce(BrowserLocalization.format("Couldn't copy %1$@ again: %2$@", "\(original.name)", "\(error.localizedDescription)"))
                     return
                 }
             }
             let resource = staged ?? target
             let found = try? await WKWebExtension(resourceBaseURL: resource)
             if found == nil, staged != nil {
-                browser?.announce("\(original.name) wasn't reloaded — its manifest couldn't be read")
+                browser?.announce(BrowserLocalization.format("%1$@ wasn't reloaded — its manifest couldn't be read", "\(original.name)"))
                 return
             }
             var wants: [String]?
@@ -975,7 +975,7 @@ final class Extensions: NSObject, ObservableObject {
                 if !Set(permissions).isSubset(of: Set(original.permissions)) {
                     let name = [found.displayName ?? original.name, found.version].compactMap { $0 }.joined(separator: " ")
                     guard await ask(install: name, wants: Extensions.describe(found, in: resource), icon: found.icon(for: CGSize(width: 64, height: 64))) else {
-                        browser?.announce("\(original.name) wasn't reloaded — it asks for more than before")
+                        browser?.announce(BrowserLocalization.format("%1$@ wasn't reloaded — it asks for more than before", "\(original.name)"))
                         return
                     }
                 }
@@ -987,7 +987,7 @@ final class Extensions: NSObject, ObservableObject {
                 do {
                     try ExtensionFiles.replace(staged, at: target)
                 } catch {
-                    browser?.announce("Couldn't replace \(original.name): \(error.localizedDescription)")
+                    browser?.announce(BrowserLocalization.format("Couldn't replace %1$@: %2$@", "\(original.name)", "\(error.localizedDescription)"))
                     return
                 }
             }
@@ -1346,10 +1346,10 @@ final class Extensions: NSObject, ObservableObject {
               let url = contexts[item.id]?.overrideNewTabPageURL else { return }
         let holder = newTabPageID.flatMap { id in installed.first { $0.id == id } }
         let shown = newTabPage.flatMap(Browser.extensionHost(of:))
-        let replacing = holder.map { "It asked to replace the new tab page, which “\($0.name)” shows now." } ?? "It asked to replace the new tab page."
+        let replacing = holder.map { BrowserLocalization.format("It asked to replace the new tab page, which “%1$@” shows now.", $0.name) } ?? BrowserLocalization.text("It asked to replace the new tab page.")
         Task {
-            let yes = await ask("Show “\(item.name)” in new tabs?", detail: "\(replacing) You can change this later in Settings › Browsing › Home page.",
-                                icon: contexts[item.id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Keep It", no: "Don't Allow")
+            let yes = await ask(BrowserLocalization.format("Show “%1$@” in new tabs?", item.name), detail: BrowserLocalization.format("%1$@ You can change this later in Settings › Browsing › Home page.", "\(replacing)"),
+                                icon: contexts[item.id]?.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: BrowserLocalization.text("Keep It"), no: BrowserLocalization.text("Don't Allow"))
             if yes { setNewTabPage(item.id) } else { Store.settings.set(false, forKey: "extensions.newtab.\(item.id)") }
             // The tab just opened, if it is still the page it opened on.
             let untouched = tab.isBlank || (shown != nil && tab.address.flatMap(Browser.extensionHost(of:)) == shown)
@@ -1514,7 +1514,7 @@ final class Extensions: NSObject, ObservableObject {
                         try? FileManager.default.removeItem(at: staged)
                         self?.updating.remove(item.id)
                     }
-                    guard let self, await ask(install: "An update to \(item.name)", wants: Extensions.describe(found, in: staged), icon: found.icon(for: CGSize(width: 64, height: 64)), updating: true) else {
+                    guard let self, await ask(install: item.name, wants: Extensions.describe(found, in: staged), icon: found.icon(for: CGSize(width: 64, height: 64)), updating: true) else {
                         return
                     }
                     do { try await swapIn(item, staged: staged, found: found, version: version, wants: wants, permissions: current.permissions) }
@@ -1801,6 +1801,23 @@ final class Extensions: NSObject, ObservableObject {
         ("tabCapture", "Record a tab, when you ask it to"),
     ]
 
+    private static let permissionDescriptions: [WKWebExtension.Permission: String] = [
+        .tabs: "See your open tabs and their addresses",
+        .cookies: "Read and change cookies",
+        .webNavigation: "See where you go",
+        .webRequest: "See the requests pages make",
+        .declarativeNetRequest: "Block or change requests pages make",
+        .clipboardWrite: "Write to the clipboard",
+        .nativeMessaging: "Talk to apps on this Mac",
+        .scripting: "Run scripts in pages",
+    ]
+
+    static func permissionDescription(_ raw: String) -> String {
+        let sentence = permissionDescriptions[WKWebExtension.Permission(rawValue: raw)]
+            ?? searchAnswered.first { $0.0 == raw }?.1
+        return sentence.map(BrowserLocalization.text) ?? raw
+    }
+
     /// What an extension wants, in words.
     static func describe(_ found: WKWebExtension, in folder: URL) -> [String] {
         var out: [String] = []
@@ -1809,59 +1826,51 @@ final class Extensions: NSObject, ObservableObject {
         let declared = Set(((try? JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent("manifest.json")))) as? [String: Any])?["permissions"] as? [String] ?? [])
         let patterns = found.allRequestedMatchPatterns
         if patterns.contains(where: { $0.matchesAllHosts || $0.matchesAllURLs }) {
-            out.append("Read and change everything on every website")
+            out.append(BrowserLocalization.text("Read and change everything on every website"))
         } else if !patterns.isEmpty {
             let hosts = patterns.compactMap(\.host).filter { !$0.isEmpty }
-            out.append("Read and change what's on " + (hosts.prefix(4).joined(separator: ", ")) + (hosts.count > 4 ? " and \(hosts.count - 4) more" : ""))
+            let list = hosts.prefix(4).joined(separator: BrowserLocalization.text(", "))
+            let scope = hosts.count > 4 ? BrowserLocalization.format("%1$@ and %2$@ more sites", list, "\(hosts.count - 4)") : list
+            out.append(BrowserLocalization.format("Read and change data on %1$@", scope))
         }
-        let words: [WKWebExtension.Permission: String] = [
-            .tabs: "See your open tabs and their addresses",
-            .cookies: "Read and change cookies",
-            .webNavigation: "See where you go",
-            .webRequest: "See the requests pages make",
-            .declarativeNetRequest: "Block or change requests pages make",
-            .clipboardWrite: "Write to the clipboard",
-            .nativeMessaging: "Talk to apps on this Mac",
-            .scripting: "Run scripts in pages",
-        ]
-        for (permission, sentence) in words where found.requestedPermissions.contains(permission) && !added.contains(permission.rawValue) {
-            out.append(sentence)
+        for (permission, sentence) in permissionDescriptions where found.requestedPermissions.contains(permission) && !added.contains(permission.rawValue) {
+            out.append(BrowserLocalization.text(sentence))
         }
         // Chrome's own, which Search answers itself.
-        for (name, sentence) in Extensions.searchAnswered where declared.contains(name) { out.append(sentence) }
+        for (name, sentence) in Extensions.searchAnswered where declared.contains(name) { out.append(BrowserLocalization.text(sentence)) }
         return out
     }
 
     func ask(install name: String, wants: [String], icon: NSImage?, updating: Bool = false, fromApp: String? = nil) async -> Bool {
         await ask(
-            "Add “\(name)” to Search?",
-            detail: (fromApp.map { "From the Safari extension in “\($0)”.\n\n" } ?? "")
-                + (wants.isEmpty ? "It doesn't ask for anything special." : "It will be able to:\n• " + wants.joined(separator: "\n• ")),
-            icon: icon, yes: "Add Extension", no: "Cancel", updating: updating
+            updating ? BrowserLocalization.format("Update “%1$@” in Search?", name) : BrowserLocalization.format("Add “%1$@” to Search?", name),
+            detail: (fromApp.map { BrowserLocalization.format("From the Safari extension in “%1$@”.", $0) + "\n\n" } ?? "")
+                + (wants.isEmpty ? BrowserLocalization.text("It doesn't ask for anything special.") : BrowserLocalization.text("It will be able to:") + "\n• " + wants.joined(separator: "\n• ")),
+            icon: icon, yes: BrowserLocalization.text(updating ? "Update Extension" : "Add Extension"), no: BrowserLocalization.text("Cancel"), updating: updating
         )
     }
 
     /// An extension asking, through permissions.request, for one of the
     /// permissions Search answers itself.
     func ask(more names: String, context: WKWebExtensionContext) async -> Bool {
-        await ask("asks for more access", detail: names, context: context)
+        await ask(BrowserLocalization.text("asks for more access"), detail: names, context: context)
     }
 
     /// Recording the screen: asked once, naming the extension; the Mac's own
     /// picker still asks what to share, every time.
     func ask(capture context: WKWebExtensionContext) async -> Bool {
-        let name = context.webExtension.displayName ?? "An extension"
+        let name = context.webExtension.displayName ?? BrowserLocalization.text("An extension")
         return await ask(
-            "“\(name)” wants to record your screen or a window.",
-            detail: "macOS will ask what to share. Search remembers your answer for \(name); Settings › Extensions takes it back.",
-            icon: context.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: "Continue", no: "Don't Allow")
+            BrowserLocalization.format("“%1$@” wants to record your screen or a window.", name),
+            detail: BrowserLocalization.format("macOS will ask what to share. Search remembers your answer for %1$@; Settings › Extensions takes it back.", "\(name)"),
+            icon: context.webExtension.icon(for: CGSize(width: 64, height: 64)), yes: BrowserLocalization.text("Continue"), no: BrowserLocalization.text("Don't Allow"))
     }
 
     func ask(_ question: String, detail: String, context: WKWebExtensionContext) async -> Bool {
         await ask(
-            "\(context.webExtension.displayName ?? "An extension") \(question)",
+            BrowserLocalization.format("%1$@ %2$@", context.webExtension.displayName ?? BrowserLocalization.text("An extension"), question),
             detail: detail, icon: context.webExtension.icon(for: CGSize(width: 64, height: 64)),
-            yes: "Allow", no: "Don't Allow"
+            yes: BrowserLocalization.text("Allow"), no: BrowserLocalization.text("Don't Allow")
         )
     }
 
@@ -2238,8 +2247,8 @@ extension Extensions: WKWebExtensionControllerDelegate {
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, promptForPermissions permissions: Set<WKWebExtension.Permission>, in tab: (any WKWebExtensionTab)?, for extensionContext: WKWebExtensionContext) async -> (Set<WKWebExtension.Permission>, Date?) {
-        let detail = permissions.map(\.rawValue).sorted().joined(separator: ", ")
-        return await ask("asks for more access", detail: detail, context: extensionContext) ? (permissions, nil) : ([], nil)
+        let detail = permissions.map { Self.permissionDescription($0.rawValue) }.sorted().joined(separator: "\n")
+        return await ask(BrowserLocalization.text("asks for more access"), detail: detail, context: extensionContext) ? (permissions, nil) : ([], nil)
     }
 
     func webExtensionController(_ controller: WKWebExtensionController, promptForPermissionToAccess urls: Set<URL>, in tab: (any WKWebExtensionTab)?, for extensionContext: WKWebExtensionContext) async -> (Set<URL>, Date?) {
@@ -2258,8 +2267,8 @@ extension Extensions: WKWebExtensionControllerDelegate {
         let wanted = matchPatterns.filter { !Extensions.withheld($0) }
         guard !wanted.isEmpty else { return ([], nil) }
         let all = wanted.contains { $0.matchesAllHosts || $0.matchesAllURLs }
-        let what = all ? "every website" : wanted.map(\.string).sorted().joined(separator: ", ")
-        guard await ask("wants to read and change \(what)", detail: "Until you remove the extension.", context: extensionContext) else { return ([], nil) }
+        let what = all ? BrowserLocalization.text("every website") : wanted.map(\.string).sorted().joined(separator: ", ")
+        guard await ask(BrowserLocalization.format("wants to read and change %1$@", what), detail: BrowserLocalization.text("Until you remove the extension."), context: extensionContext) else { return ([], nil) }
         // Given only once this returns: fenced again right after.
         DispatchQueue.main.async { Extensions.fence(extensionContext) }
         return (wanted, nil)
@@ -2602,7 +2611,7 @@ private struct ExtensionButtons: View {
                 }
                 let key = Extensions.menuKey(browser)
                 Door(icon: "puzzlepiece.extension", on: PuzzleList.open(owner: extensions.menuOwner, key: key, live: live),
-                     help: "Extensions", nudge: 1) {
+                     help: BrowserLocalization.text("Extensions"), nudge: 1) {
                     extensions.menuOwner = PuzzleList.pressed(owner: extensions.menuOwner, key: key, live: live)
                 }
                 .background(Anchor(id: Extensions.menuAnchor, browser: browser))
@@ -2707,14 +2716,14 @@ private struct ExtensionActions: View {
 
     var body: some View {
         let pinned = extensions.installed.first { $0.id == id }?.pinned ?? false
-        SwiftUI.Button(pinned ? "Unpin" : "Pin to Toolbar") { extensions.setPinned(id, !pinned) }
+        SwiftUI.Button(pinned ? BrowserLocalization.text("Unpin") : BrowserLocalization.text("Pin to Toolbar")) { extensions.setPinned(id, !pinned) }
         if extensions.contexts[id]?.optionsPageURL != nil {
             SwiftUI.Button("Options…") { extensions.openOptions(id) }
         }
         SwiftUI.Button("Reload") { extensions.reload(id) }
         sites
         Divider()
-        SwiftUI.Button("Remove “\(name)”…") { ExtensionActions.confirmRemove(id, name: name, extensions) }
+        SwiftUI.Button(BrowserLocalization.format("Remove “%1$@”…", "\(name)")) { ExtensionActions.confirmRemove(id, name: name, extensions) }
     }
 
     /// Where it runs, from where you are: once here, always here, and the
@@ -2730,7 +2739,7 @@ private struct ExtensionActions: View {
                 if !extensions.runsHere(id, in: target) {
                     SwiftUI.Button("Run on This Site") { extensions.runHere(id, in: target) }
                 }
-                Toggle("Always on \(here)", isOn: Binding(
+                Toggle(BrowserLocalization.format("Always on %1$@", "\(here)"), isOn: Binding(
                     get: { access.covers(here) },
                     set: { extensions.setSiteAccess(id, $0 ? access.adding(here) : access.removing(here)) }
                 ))
@@ -2747,10 +2756,10 @@ private struct ExtensionActions: View {
 
     static func confirmRemove(_ id: String, name: String, _ extensions: Extensions) {
         let alert = NSAlert()
-        alert.messageText = "Remove “\(name)”?"
-        alert.informativeText = "Its settings and data go with it."
-        alert.addButton(withTitle: "Remove")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = BrowserLocalization.format("Remove “%1$@”?", "\(name)")
+        alert.informativeText = BrowserLocalization.text("Its settings and data go with it.")
+        alert.addButton(withTitle: BrowserLocalization.text("Remove"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         if alert.runModal() == .alertFirstButtonReturn { extensions.remove(id) }
     }
 }
@@ -2800,15 +2809,15 @@ private struct ExtensionMenu: View {
             }
             Divider().overlay(Palette.hairline)
             VStack(spacing: 1) {
-                Foot("storefront", "Chrome Web Store…") {
+                Foot("storefront", BrowserLocalization.text("Chrome Web Store…")) {
                     extensions.menuOpen = false
                     (browser ?? extensions.browser)?.open(Browser.webStore, foreground: true)
                 }
-                Foot("folder", "Load Unpacked…") {
+                Foot("folder", BrowserLocalization.text("Load Unpacked…")) {
                     extensions.menuOpen = false
                     DispatchQueue.main.async { extensions.installFolder() }
                 }
-                Foot("gearshape", "Manage Extensions…") {
+                Foot("gearshape", BrowserLocalization.text("Manage Extensions…")) {
                     extensions.menuOpen = false
                     Store.settings.set("extensions", forKey: "settings.page")
                     (browser ?? extensions.browser)?.tuning = true
@@ -2835,10 +2844,10 @@ private struct ExtensionMenu: View {
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if hovering, extensions.installed.first(where: { $0.id == button.id })?.source != nil {
-                    Tool(symbol: "arrow.clockwise", help: "Reload from its folder") { extensions.reload(button.id) }
+                    Tool(symbol: "arrow.clockwise", help: BrowserLocalization.text("Reload from its folder")) { extensions.reload(button.id) }
                 }
                 if hovering || button.pinned {
-                    Tool(symbol: button.pinned ? "pin.fill" : "pin", help: button.pinned ? "Unpin" : "Pin to toolbar", on: button.pinned) {
+                    Tool(symbol: button.pinned ? "pin.fill" : "pin", help: button.pinned ? BrowserLocalization.text("Unpin") : BrowserLocalization.text("Pin to toolbar"), on: button.pinned) {
                         extensions.setPinned(button.id, !button.pinned)
                     }
                 }

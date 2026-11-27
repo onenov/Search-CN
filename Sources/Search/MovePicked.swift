@@ -78,7 +78,7 @@ extension Browser {
         rearrangeTabs(row)
         arrangePinFolders()
         writeSession(now: true)
-        announce("Move undone")
+        announce(BrowserLocalization.text("Move undone"))
     }
 
     /// Pinned rows into a folder (nil: the top) together, in the order the

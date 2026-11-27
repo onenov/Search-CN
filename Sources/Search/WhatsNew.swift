@@ -900,13 +900,13 @@ struct WhatsNewCard: View {
     private var showsOptIn: Bool { (optInForced ?? offering ?? OptIn.offered()) && (optInForced != nil || reach.online) }
 
     var body: some View {
-        Plate("New in Search \(release.version)", width: 460, close: close) {
+        Plate(BrowserLocalization.format("New in Search %1$@", "\(release.version)"), width: 460, close: close) {
             VStack(alignment: .leading, spacing: 14) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         rows((listed?.leading ?? []) + WhatsNew.rows(for: release, prefs: prefs).own)
                         if let earlier = listed?.earlier, !earlier.isEmpty {
-                            Caption("From earlier versions, in case you missed them")
+                            Caption(BrowserLocalization.text("From earlier versions, in case you missed them"))
                                 .padding(.top, 6)
                             rows(earlier)
                         }
@@ -927,7 +927,7 @@ struct WhatsNewCard: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                Pill("Close", filled: true, action: close)
+                Pill(BrowserLocalization.text("Close"), filled: true, action: close)
             }
         }
         .onAppear {
@@ -942,10 +942,10 @@ struct WhatsNewCard: View {
                 if index > 0 { Rule() }
                 HStack(alignment: .center, spacing: 16) {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(toggle.title)
+                        Text(BrowserLocalization.text(toggle.title))
                             .font(.system(size: 13))
                             .foregroundStyle(Palette.ink)
-                        Text(toggle.detail)
+                        Text(BrowserLocalization.text(toggle.detail))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                             .fixedSize(horizontal: false, vertical: true)
@@ -965,7 +965,7 @@ struct ReleaseNotesPanel: View {
     let close: () -> Void
 
     var body: some View {
-        Plate("What's New", width: 560, close: close) {
+        Plate(BrowserLocalization.text("What's New"), width: 560, close: close) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     ForEach(WhatsNew.notes, id: \.version) { note in
@@ -982,22 +982,22 @@ struct ReleaseNotesPanel: View {
     private func version(_ note: WhatsNew.Notes) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Search \(note.version)")
+                Text(verbatim: "Search \(note.version)")
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                 if !note.date.isEmpty {
-                    Text(note.date)
+                    Text(BrowserLocalization.text(note.date))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.faint)
                 }
             }
-            Text(note.headline)
+            Text(BrowserLocalization.text(note.headline))
                 .font(.system(size: 13))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
-            list("New", note.new)
-            list("Better", note.better)
-            list("Fixed", note.fixed)
+            list(BrowserLocalization.text("New"), note.new)
+            list(BrowserLocalization.text("Better"), note.better)
+            list(BrowserLocalization.text("Fixed"), note.fixed)
         }
     }
 
@@ -1011,7 +1011,7 @@ struct ReleaseNotesPanel: View {
                 ForEach(lines, id: \.self) { line in
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•").foregroundStyle(Palette.faint)
-                        Text(line)
+                        Text(BrowserLocalization.text(line))
                             .foregroundStyle(Palette.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }

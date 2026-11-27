@@ -979,7 +979,7 @@ final class AgentControl: ObservableObject {
         // Folded away, icons only (no room for the line), or a page full screen.
         let bare = browser.folded || browser.prefs.iconColumn || browser.active.map { browser.fillsHere($0) } == true
         if bare {
-            browser.announce("\(session.client) was let in automatically — File › Stop Agent (⌃⌥⌘.) stops it")
+            browser.announce(BrowserLocalization.format("%1$@ was let in automatically — File › Stop Agent (⌃⌥⌘.) stops it", "\(session.client)"))
         }
     }
 

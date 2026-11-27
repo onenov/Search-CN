@@ -65,7 +65,7 @@ struct SearchApp: App {
         // shares, and a probe resized for a test once changed the size the
         // real window came back at. The other windows' frames are in
         // windows.json (see Windows.swift).
-        Window("Search", id: Browsers.sceneID) {
+        Window(String("Search"), id: Browsers.sceneID) {
             SceneRoot(slot: SceneSlot.shared)
                 .frame(minWidth: 640, minHeight: 420)
         }
@@ -199,10 +199,10 @@ struct SearchApp: App {
                 // Folded away, not moved (see Fold.swift) — the column, or the
                 // strip across the top.
                 Button(browser.prefs.shrinks && !browser.folded
-                       ? (browser.prefs.sideIcons ? "Show Sidebar Titles" : "Show Sidebar as Icons Only")
+                       ? (browser.prefs.sideIcons ? BrowserLocalization.text("Show Sidebar Titles") : BrowserLocalization.text("Show Sidebar as Icons Only"))
                        : browser.prefs.sidebar
-                       ? (browser.folded ? "Show Sidebar" : "Hide Sidebar")
-                       : (browser.folded ? "Show Tab Bar" : "Hide Tab Bar")) { browser.toggleFold() }
+                       ? (browser.folded ? BrowserLocalization.text("Show Sidebar") : BrowserLocalization.text("Hide Sidebar"))
+                       : (browser.folded ? BrowserLocalization.text("Show Tab Bar") : BrowserLocalization.text("Hide Tab Bar"))) { browser.toggleFold() }
                     .shortcut("view.fold")
                 Picker("Tabs Wear", selection: Binding(
                     get: { browser.prefs.glyph },
@@ -232,7 +232,7 @@ struct SearchApp: App {
                 // (Settings › General).
                 if browser.prefs.sitesInPanel {
                     Menu("Side Panel") {
-                        Button(browser.sidePanelShown ? "Close Side Panel" : "Show Side Panel") { browser.toggleSitePanel() }
+                        Button(browser.sidePanelShown ? BrowserLocalization.text("Close Side Panel") : BrowserLocalization.text("Show Side Panel")) { browser.toggleSitePanel() }
                             .shortcut("view.sitePanel")
                         Divider()
                         ForEach(PanelSites.offered, id: \.name) { site in
@@ -322,7 +322,7 @@ struct SearchApp: App {
                 // above took with it: ⌃⌘F did nothing (#1176). The key is
                 // the Mac's, never offered in Settings › Shortcuts.
                 Divider()
-                Button(browser.fullScreen ? "Exit Full Screen" : "Enter Full Screen") {
+                Button(browser.fullScreen ? BrowserLocalization.text("Exit Full Screen") : BrowserLocalization.text("Enter Full Screen")) {
                     (NSApp.keyWindow ?? browser.window)?.toggleFullScreen(nil)
                 }
                 .keyboardShortcut("f", modifiers: [.control, .command])
@@ -345,7 +345,7 @@ struct SearchApp: App {
                 if browser.prefs.splitView {
                     // The same key puts a pair apart: on a pair, the item
                     // says so, and the one below it without a key goes.
-                    Button(browser.activeSplit == nil || browser.pickedSplit != nil ? "Split Current Page" : "Separate Split Tabs") {
+                    Button(browser.activeSplit == nil || browser.pickedSplit != nil ? BrowserLocalization.text("Split Current Page") : BrowserLocalization.text("Separate Split Tabs")) {
                         browser.splitKey()
                     }
                         .shortcut("tabs.split")
@@ -366,13 +366,13 @@ struct SearchApp: App {
                         .shortcut("tabs.swapSplit")
                         .disabled(browser.activeSplit == nil)
                     if browser.activeSplit == nil || browser.pickedSplit != nil {
-                        Button("Separate Split Tabs") {
+                        Button(BrowserLocalization.text("Separate Split Tabs")) {
                             if let tab = browser.active { browser.detachSplit(tab) }
                         }
                         .shortcut("tabs.separateSplit")
                         .disabled(browser.activeSplit == nil)
                     }
-                    Button((browser.activeSplit?.tabs.count ?? 2) > 2 ? "Close All Pages" : "Close Both Pages") { browser.closeSplit() }
+                    Button((browser.activeSplit?.tabs.count ?? 2) > 2 ? BrowserLocalization.text("Close All Pages") : BrowserLocalization.text("Close Both Pages")) { browser.closeSplit() }
                         .disabled(browser.activeSplit == nil)
                     Divider()
                 }
@@ -389,7 +389,7 @@ struct SearchApp: App {
                         }
                     } else {
                         if rows {
-                            Button(tab.listed ? "Show Pin as Square" : "Show Pin as Row") { browser.setListed(tab, !tab.listed) }
+                            Button(tab.listed ? BrowserLocalization.text("Show Pin as Square") : BrowserLocalization.text("Show Pin as Row")) { browser.setListed(tab, !tab.listed) }
                         }
                         if !(rows && tab.listed) {
                             Button("Change Letter") { browser.editLetter(tab) }
@@ -428,7 +428,7 @@ struct SearchApp: App {
                     .shortcut("tabs.mute")
             }
             CommandMenu("Bookmarks") {
-                Button(browser.pageKept ? "Edit Bookmark\u{2026}" : "Add This Page") { browser.bookmarkCurrent() }
+                Button(browser.pageKept ? BrowserLocalization.text("Edit Bookmark\u{2026}") : BrowserLocalization.text("Add This Page")) { browser.bookmarkCurrent() }
                     .shortcut("bookmarks.add")
                     .disabled(!(browser.active?.isWeb ?? false))
                 if browser.prefs.homeTiles {
@@ -477,7 +477,7 @@ struct SearchApp: App {
                             Menu(ICloudSync.title(device.tabs)) {
                                 ForEach(Array(device.tabs.sections.enumerated()), id: \.offset) { _, section in
                                     if let group = section.group {
-                                        Menu(group.name.isEmpty ? "Group" : group.name) {
+                                        Menu(group.name.isEmpty ? BrowserLocalization.text("Group") : group.name) {
                                             ForEach(section.pages, id: \.self) { page in elsewhere(page) }
                                             if browser.prefs.usesTabGroups {
                                                 Divider()
@@ -2375,17 +2375,17 @@ private struct UpdateMenuItem: View {
     var body: some View {
         switch updater.stage {
         case .none:
-            Button(updater.checking ? "Checking for Updates…" : "Check for Updates…") { updater.checkByHand() }
+            Button(updater.checking ? BrowserLocalization.text("Checking for Updates…") : BrowserLocalization.text("Check for Updates…")) { updater.checkByHand() }
                 .disabled(updater.checking)
         case .waiting:
             Button("Install Update") { updater.install() }
         case .fetching:
-            Button("Downloading Update…") {}
+            Button(BrowserLocalization.text("Downloading Update…")) {}
                 .disabled(true)
         case .ready:
             Button("Restart to Update") { updater.relaunch() }
         case .offered:
-            Button(updater.fetchingDisk ? "Downloading Update…" : "Download Update…") { updater.openDisk() }
+            Button(updater.fetchingDisk ? BrowserLocalization.text("Downloading Update…") : BrowserLocalization.text("Download Update…")) { updater.openDisk() }
                 .disabled(updater.fetchingDisk)
         }
     }
@@ -2437,7 +2437,7 @@ private struct ImportProgress: View {
         .padding(20)
         .transition(.opacity)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Importing \(job.filename), \(job.message)")
+        .accessibilityLabel(BrowserLocalization.format("Importing %1$@, %2$@", "\(job.filename)", "\(job.message)"))
     }
 
     private var bar: some View {
@@ -2455,13 +2455,13 @@ private struct ImportProgress: View {
     private var footer: some View {
         HStack {
             if let total = job.total, total > 0 {
-                Text("\(job.completed.formatted()) of \(total.formatted())")
+                Text(BrowserLocalization.format("%1$@ of %2$@", "\(job.completed.formatted())", "\(total.formatted())"))
                     .font(.system(size: 11))
                     .foregroundStyle(Palette.muted)
             }
             Spacer(minLength: 0)
             Button { browser.cancelFileImport() } label: {
-                Text(job.cancelling ? "Cancelling…" : "Cancel")
+                Text(job.cancelling ? BrowserLocalization.text("Cancelling…") : BrowserLocalization.text("Cancel"))
                     .font(.system(size: 12))
                     .foregroundStyle(Palette.ink)
                     .padding(.horizontal, 10)

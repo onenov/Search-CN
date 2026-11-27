@@ -8,11 +8,11 @@ enum CaptureChoices {
         var id: Self { self }
         var title: String {
             switch self {
-            case .camera: return "Camera"
-            case .microphone: return "Microphone"
-            case .cameraAndMicrophone: return "Camera and microphone together"
-            case .location: return "Location"
-            case .notifications: return "Notifications"
+            case .camera: return BrowserLocalization.text("Camera")
+            case .microphone: return BrowserLocalization.text("Microphone")
+            case .cameraAndMicrophone: return BrowserLocalization.text("Camera and microphone together")
+            case .location: return BrowserLocalization.text("Location")
+            case .notifications: return BrowserLocalization.text("Notifications")
             }
         }
         var suffix: String {
@@ -46,10 +46,10 @@ enum CaptureChoices {
         case ask, allow, refuse, different
         var title: String {
             switch self {
-            case .ask: return "Ask"
-            case .allow: return "Allow"
-            case .refuse: return "Refuse"
-            case .different: return "Different"
+            case .ask: return BrowserLocalization.text("Ask")
+            case .allow: return BrowserLocalization.text("Allow")
+            case .refuse: return BrowserLocalization.text("Refuse")
+            case .different: return BrowserLocalization.text("Different")
             }
         }
     }

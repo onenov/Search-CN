@@ -18,9 +18,9 @@ enum Substitution: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .quotes: return "Smart Quotes"
-        case .dashes: return "Smart Dashes"
-        case .replacement: return "Text Replacement"
+        case .quotes: return BrowserLocalization.text("Smart Quotes")
+        case .dashes: return BrowserLocalization.text("Smart Dashes")
+        case .replacement: return BrowserLocalization.text("Text Replacement")
         }
     }
 

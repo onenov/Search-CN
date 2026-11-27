@@ -23,9 +23,9 @@ enum FastPages: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .never: return "Never"
-        case .onPower: return "On power"
-        case .always: return "Always"
+        case .never: return BrowserLocalization.text("Never")
+        case .onPower: return BrowserLocalization.text("On power")
+        case .always: return BrowserLocalization.text("Always")
         }
     }
 }

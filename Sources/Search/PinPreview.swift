@@ -226,7 +226,7 @@ struct PinPreviewCard: View {
                     }
                     if let unread {
                         Text("·")
-                        Text("\(unread) unread").foregroundStyle(Palette.ink)
+                        Text(BrowserLocalization.format("%1$@ unread", "\(unread)")).foregroundStyle(Palette.ink)
                     } else if tab.asleep {
                         Text("·")
                         Text("Asleep")

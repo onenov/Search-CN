@@ -1926,13 +1926,13 @@ struct SideBar: View {
     private var newTab: some View {
         if icons {
             Quiet(icon: "plus", title: "", height: rowHeight, size: prefs.sideTitle, centred: true) { browser.launch() }
-                .shortcutHelp("New Tab", "file.newTab")
+                .shortcutHelp(BrowserLocalization.text("New Tab"), "file.newTab")
                 // The column's menu on a right-click, as round it.
                 .overlay { RightClick(menu: columnMenu) }
                 .padding(.top, SideBar.gap)
         } else {
-            Quiet(icon: "plus", title: "New tab", height: rowHeight, size: prefs.sideTitle) { browser.launch() }
-                .shortcutHelp("New Tab", "file.newTab")
+            Quiet(icon: "plus", title: BrowserLocalization.text("New tab"), height: rowHeight, size: prefs.sideTitle) { browser.launch() }
+                .shortcutHelp(BrowserLocalization.text("New Tab"), "file.newTab")
                 .overlay { RightClick(menu: columnMenu) }
                 .padding(.top, SideBar.gap)
         }
@@ -2434,7 +2434,7 @@ private struct SideRow: View, Equatable {
                         Image(systemName: "flask")
                             .font(.system(size: 9))
                             .foregroundStyle(colour.opacity(0.7))
-                            .help("Opened by a script")
+                            .help(BrowserLocalization.text("Opened by a script"))
                     }
                     if tab.shy {
                         Image(systemName: "eye.slash")
@@ -2704,7 +2704,7 @@ struct KeepLine: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .shortcutHelp { "Close the tabs under the line. Pins and groups stay; \($0.display("file.reopen") ?? "Reopen Closed Tab") brings them all back." }
+                .shortcutHelp { BrowserLocalization.format("Close the tabs under the line. Pins and groups stay; %1$@ brings them all back.", "\($0.display("file.reopen") ?? "Reopen Closed Tab")") }
                 .transition(.opacity)
             }
         }
@@ -2738,7 +2738,7 @@ struct Speaker: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .help(tab.muted ? "Unmute Tab" : "Mute Tab")
+        .help(tab.muted ? BrowserLocalization.text("Unmute Tab") : BrowserLocalization.text("Mute Tab"))
         .animation(Motion.quick, value: hovering)
     }
 }
@@ -2972,9 +2972,9 @@ private struct FoldDoor: View {
 
     var body: some View {
         Door(icon: right ? "sidebar.right" : "sidebar.left",
-             help: browser.folded ? "Keep the Sidebar Out   ⌘S" : "Hide Sidebar   ⌘S") {
+             help: browser.folded ? BrowserLocalization.text("Keep the Sidebar Out   ⌘S") : BrowserLocalization.text("Hide Sidebar   ⌘S")) {
             browser.toggleFold()
         }
-        .accessibilityLabel(browser.folded ? "Show Sidebar" : "Hide Sidebar")
+        .accessibilityLabel(browser.folded ? BrowserLocalization.text("Show Sidebar") : BrowserLocalization.text("Hide Sidebar"))
     }
 }

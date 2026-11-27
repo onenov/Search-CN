@@ -14,11 +14,11 @@ enum Webmail: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .none: return "Your mail app"
-        case .gmail: return "Gmail"
-        case .outlook: return "Outlook.com"
-        case .fastmail: return "Fastmail"
-        case .proton: return "Proton Mail"
+        case .none: return BrowserLocalization.text("Your mail app")
+        case .gmail: return BrowserLocalization.text("Gmail")
+        case .outlook: return BrowserLocalization.text("Outlook.com")
+        case .fastmail: return BrowserLocalization.text("Fastmail")
+        case .proton: return BrowserLocalization.text("Proton Mail")
         }
     }
 

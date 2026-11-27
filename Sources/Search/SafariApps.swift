@@ -124,7 +124,7 @@ enum SafariApps {
         Task {
             let holds = await Task.detached(priority: .userInitiated) { still(item.folder) }.value
             guard holds else {
-                extensions.browser?.announce("\(item.name) wasn't added — \(item.app) has changed or isn't signed")
+                extensions.browser?.announce(BrowserLocalization.format("%1$@ wasn't added — %2$@ has changed or isn't signed", "\(item.name)", "\(item.app)"))
                 return
             }
             extensions.installFolder(at: item.folder, confirm: confirm, fromApp: item.app)

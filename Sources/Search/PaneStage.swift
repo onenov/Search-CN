@@ -949,8 +949,8 @@ final class PaneDivider: NSView {
     /// may be folded away.
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
-        let all = (stage?.pageCount ?? 2) > 2 ? "Close All" : "Close Both"
-        for (title, action) in [("Swap Pages", PaneStage.Action.swap), ("Even Out", .even),
+        let all = (stage?.pageCount ?? 2) > 2 ? BrowserLocalization.text("Close All") : BrowserLocalization.text("Close Both")
+        for (title, action) in [(BrowserLocalization.text("Swap Pages"), PaneStage.Action.swap), (BrowserLocalization.text("Even Out"), .even),
                                 ("Separate", .separate), (all, .closeBoth)] {
             let item = NSMenuItem(title: title, action: #selector(chose(_:)), keyEquivalent: "")
             item.target = self
@@ -970,7 +970,7 @@ final class PaneDivider: NSView {
 
     override func isAccessibilityElement() -> Bool { true }
     override func accessibilityRole() -> NSAccessibility.Role? { .splitter }
-    override func accessibilityLabel() -> String? { "Divider between the pages" }
+    override func accessibilityLabel() -> String? { BrowserLocalization.text("Divider between the pages") }
     override func accessibilityValue() -> Any? { Int(((stage?.currentShare(at: index) ?? 0.5) * 100).rounded()) }
     override func accessibilityPerformIncrement() -> Bool {
         stage.map { $0.setShare($0.currentShare(at: index) + 0.05, at: index) } != nil

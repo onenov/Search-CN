@@ -16,28 +16,28 @@ enum ColumnMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         func add(_ title: String, _ run: @escaping () -> Void) {
-            let item = NSMenuItem(title: title, action: #selector(Do.go), keyEquivalent: "")
+            let item = NSMenuItem(title: BrowserLocalization.text(title), action: #selector(Do.go), keyEquivalent: "")
             let does = Do(run)
             item.target = does
             // The target is weak: the item keeps it.
             item.representedObject = does
             menu.addItem(item)
         }
-        add("New Tab") { [weak browser] in browser?.launch() }
+        add(BrowserLocalization.text("New Tab")) { [weak browser] in browser?.launch() }
         if browser.prefs.showsPinFolders, !browser.websitePopup {
-            add("New Folder") { [weak browser] in _ = browser?.newPinFolder() }
-            add("New Live Folder…") { [weak browser] in
+            add(BrowserLocalization.text("New Folder")) { [weak browser] in _ = browser?.newPinFolder() }
+            add(BrowserLocalization.text("New Live Folder…")) { [weak browser] in
                 guard let browser else { return }
                 LiveFolders.ask(for: browser, in: nil)
             }
         }
         if let url = pasted(for: browser) {
             menu.addItem(.separator())
-            add("Paste and Go") { [weak browser] in browser?.open(url, foreground: true) }
+            add(BrowserLocalization.text("Paste and Go")) { [weak browser] in browser?.open(url, foreground: true) }
         }
         menu.addItem(.separator())
-        add("Hide Sidebar") { [weak browser] in browser?.toggleFold() }
-        add("Sidebar Settings…") { [weak browser] in
+        add(BrowserLocalization.text("Hide Sidebar")) { [weak browser] in browser?.toggleFold() }
+        add(BrowserLocalization.text("Sidebar Settings…")) { [weak browser] in
             browser?.settingsPage = .tabs
             browser?.tuning = true
         }

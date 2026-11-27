@@ -50,14 +50,14 @@ struct InternalPage: Equatable {
 
     var title: String {
         switch kind {
-        case .settings: return "Settings"
-        case .history: return "History"
-        case .downloads: return "Downloads"
-        case .bookmarks: return "Bookmarks"
-        case .passwords: return "Passwords"
-        case .archive: return "Archived Tabs"
-        case .importing: return "Bring Things Over"
-        case .notes: return "What's New"
+        case .settings: return BrowserLocalization.text("Settings")
+        case .history: return BrowserLocalization.text("History")
+        case .downloads: return BrowserLocalization.text("Downloads")
+        case .bookmarks: return BrowserLocalization.text("Bookmarks")
+        case .passwords: return BrowserLocalization.text("Passwords")
+        case .archive: return BrowserLocalization.text("Archived Tabs")
+        case .importing: return BrowserLocalization.text("Bring Things Over")
+        case .notes: return BrowserLocalization.text("What's New")
         }
     }
 
@@ -126,10 +126,6 @@ struct InternalPageView: View {
     var body: some View {
         content
             .environment(\.asTab, true)
-            // In English, as the words are: symbols the Mac draws per
-            // language (textformat.size) came out as 大小 for someone whose
-            // Mac is in Chinese (#1049). The region stays theirs.
-            .environment(\.locale, Locale(languageCode: .english, languageRegion: Locale.current.region))
             // Its own state for each kind: History's search box doesn't
             // follow you into Downloads.
             .id(page.kind)

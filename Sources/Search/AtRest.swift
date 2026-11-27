@@ -56,7 +56,7 @@ struct AtRest: Equatable {
 
     /// All of it as one line, as read aloud and as the bench reports it.
     var text: String {
-        (kind == .notSecure ? "Not secure — " : "") + lead + name + tail
+        (kind == .notSecure ? BrowserLocalization.text("Not secure — ") : "") + lead + name + tail
     }
 
     /// The page on screen (`Tab.pageAddress`), at rest. Nil for a tab with
@@ -117,9 +117,9 @@ struct AtRest: Equatable {
         case "about", "":
             return nil
         case "chrome-extension", "webkit-extension":
-            return AtRest(kind: .other, lead: "", name: "Extension page", tail: "")
+            return AtRest(kind: .other, lead: "", name: BrowserLocalization.text("Extension page"), tail: "")
         default:
-            return AtRest(kind: .other, lead: "", name: "Not a website", tail: "")
+            return AtRest(kind: .other, lead: "", name: BrowserLocalization.text("Not a website"), tail: "")
         }
     }
 

@@ -33,12 +33,12 @@ enum IPhoneAsk {
     nonisolated static let newTabSinceKey = "iphoneask.newtab.since"
     static let newTabDays = 3
 
-    static let pitch = "Want Search on your iPhone? Leave your email and we'll send you the beta."
-    static let short = "Want Search on your iPhone?"
-    static let action = "Get the beta"
-    static let notNow = "Not now"
-    static let menuTitle = "Search for iPhone…"
-    static let cardTitle = "Search for iPhone"
+    static let pitch = BrowserLocalization.text("Want Search on your iPhone? Leave your email and we'll send you the beta.")
+    static let short = BrowserLocalization.text("Want Search on your iPhone?")
+    static let action = BrowserLocalization.text("Get the beta")
+    static let notNow = BrowserLocalization.text("Not now")
+    static let menuTitle = BrowserLocalization.text("Search for iPhone…")
+    static let cardTitle = BrowserLocalization.text("Search for iPhone")
 
     /// Where the line is, and the word the site keeps with the address.
     enum Spot: String, CaseIterable {

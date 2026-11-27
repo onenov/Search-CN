@@ -40,7 +40,7 @@ enum UpdateNotice {
         shown(updater.stage, on: prefs.showsUpdateReady, hidden: prefs.updateHiddenBuild)
     }
 
-    static func title(_ kind: Kind) -> String { kind == .ready ? "Update ready" : "Update available" }
+    static func title(_ kind: Kind) -> String { kind == .ready ? BrowserLocalization.text("Update ready") : BrowserLocalization.text("Update available") }
     static func button(_ kind: Kind) -> String { kind == .ready ? "Restart" : "Install" }
 
     @MainActor
@@ -104,8 +104,8 @@ struct UpdateNoticeRow: View {
                 Button("Hide") { prefs.updateHiddenBuild = shown.build }
             }
             .help(shown.kind == .ready
-                  ? "A new version of Search is ready. Restart to use it, or it starts the next time you open Search."
-                  : "A new version of Search is out. Install fetches it; it starts at the next launch.")
+                  ? BrowserLocalization.text("A new version of Search is ready. Restart to use it, or it starts the next time you open Search.")
+                  : BrowserLocalization.text("A new version of Search is out. Install fetches it; it starts at the next launch."))
             .animation(Motion.quick, value: hovering)
         }
     }
@@ -155,8 +155,8 @@ struct UpdateNoticePill: View {
                 Button("Hide") { prefs.updateHiddenBuild = shown.build }
             }
             .help(shown.kind == .ready
-                  ? "A new version of Search is ready. Click to restart and use it."
-                  : "A new version of Search is out. Click to install it.")
+                  ? BrowserLocalization.text("A new version of Search is ready. Click to restart and use it.")
+                  : BrowserLocalization.text("A new version of Search is out. Click to install it."))
             .animation(Motion.quick, value: hovering)
         }
     }
@@ -219,6 +219,6 @@ private struct UpdateNoticeCross: View {
         .buttonStyle(.plain)
         .focusable(false)
         .onHover { hovering = $0 }
-        .help("Hide until the next version")
+        .help(BrowserLocalization.text("Hide until the next version"))
     }
 }

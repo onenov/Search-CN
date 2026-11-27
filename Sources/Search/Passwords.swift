@@ -11,11 +11,11 @@ struct PasswordsPanel: View {
     @State private var adding = false
 
     var body: some View {
-        Plate("Passwords", width: 620, close: { browser.managing = false }) {
+        Plate(BrowserLocalization.text("Passwords"), width: 620, close: { browser.managing = false }) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 10) {
-                    Hunt(text: $browser.hunting, prompt: "Search sites and accounts", focus: $hunting)
-                    Pill(adding ? "Cancel" : "Add", filled: !adding) { adding.toggle() }
+                    Hunt(text: $browser.hunting, prompt: BrowserLocalization.text("Search sites and accounts"), focus: $hunting)
+                    Pill(adding ? BrowserLocalization.text("Cancel") : BrowserLocalization.text("Add"), filled: !adding) { adding.toggle() }
                 }
 
                 if adding {
@@ -26,8 +26,8 @@ struct PasswordsPanel: View {
                 if browser.shownSites.isEmpty {
                     Card {
                         Nothing(browser.saved.isEmpty
-                                ? "Nothing kept yet. Sign in somewhere and say yes, or bring yours in below."
-                                : "Nothing matches.")
+                                ? BrowserLocalization.text("Nothing kept yet. Sign in somewhere and say yes, or bring yours in below.")
+                                : BrowserLocalization.text("Nothing matches."))
                     }
                 } else {
                     ScrollView {
@@ -56,19 +56,19 @@ struct PasswordsPanel: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                     // Which browser, which profile and what of it: the sheet.
-                    Pill("Bring in…") { browser.lead(to: InternalPage(.importing)) }
-                    Pill("File…") { browser.importFile() }
+                    Pill(BrowserLocalization.text("Bring in…")) { browser.lead(to: InternalPage(.importing)) }
+                    Pill(BrowserLocalization.text("File…")) { browser.importFile() }
                     Spacer(minLength: 0)
                     // What the list shows, all of it or what the search
                     // leaves: never more than can be seen (Browser.forgetShown).
                     let shown = browser.shownSites.reduce(0) { $0 + $1.logins.count }
                     if shown > 0 {
-                        Pill(browser.hunting.trimmingCharacters(in: .whitespaces).isEmpty ? "Remove All…" : "Remove \(shown)…") {
+                        Pill(browser.hunting.trimmingCharacters(in: .whitespaces).isEmpty ? BrowserLocalization.text("Remove All…") : BrowserLocalization.format("Remove %1$@…", "\(shown)")) {
                             browser.forgetShown()
                         }
                         .disabled(browser.forgetting)
                     }
-                    Text(browser.saved.count == 1 ? "1 password" : "\(browser.saved.count) passwords")
+                    Text(browser.saved.count == 1 ? BrowserLocalization.text("1 password") : BrowserLocalization.format("%1$@ passwords", "\(browser.saved.count)"))
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                 }
@@ -103,7 +103,7 @@ struct PasswordsPanel: View {
                         .foregroundStyle(Palette.ink)
                         .lineLimit(1)
                     if logins.count > 1 {
-                        Text("\(logins.count) accounts")
+                        Text(BrowserLocalization.format("%1$@ accounts", "\(logins.count)"))
                             .font(.system(size: 11.5))
                             .foregroundStyle(Palette.muted)
                     } else if let only = logins.first, !only.user.isEmpty, !open {
@@ -158,7 +158,7 @@ struct PasswordsPanel: View {
 
         var body: some View {
             HStack(spacing: 10) {
-                Text(login.user.isEmpty ? "No username" : login.user)
+                Text(login.user.isEmpty ? BrowserLocalization.text("No username") : login.user)
                     .font(.system(size: 12))
                     .foregroundStyle(login.user.isEmpty ? Palette.faint : Palette.ink)
                     .lineLimit(1)
@@ -181,9 +181,9 @@ struct PasswordsPanel: View {
                 Spacer(minLength: 8)
 
                 if hovering || shown {
-                    Quick(shown ? "Hide" : "Show") { shown ? conceal() : reveal() }
-                    Quick("Copy", act: copy)
-                    Quick("Remove", tint: .red.opacity(0.75), act: forget)
+                    Quick(shown ? BrowserLocalization.text("Hide") : BrowserLocalization.text("Show")) { shown ? conceal() : reveal() }
+                    Quick(BrowserLocalization.text("Copy"), act: copy)
+                    Quick(BrowserLocalization.text("Remove"), tint: .red.opacity(0.75), act: forget)
                 }
             }
             .padding(.horizontal, 10)
@@ -252,7 +252,7 @@ struct PasswordsPanel: View {
                             .padding(.vertical, 7)
                     }
                     .background(Palette.wash, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
-                    Pill("Save", filled: true, action: keep)
+                    Pill(BrowserLocalization.text("Save"), filled: true, action: keep)
                         .disabled(Vault.host(of: site).isEmpty || password.isEmpty)
                 }
             }

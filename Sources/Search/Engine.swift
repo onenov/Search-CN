@@ -9,15 +9,15 @@ enum Engine: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .google: return "Google"
-        case .duckduckgo: return "DuckDuckGo"
-        case .bing: return "Bing"
-        case .ecosia: return "Ecosia"
-        case .startpage: return "Startpage"
-        case .kagi: return "Kagi"
-        case .brave: return "Brave Search"
-        case .qwant: return "Qwant"
-        case .custom: return "Custom"
+        case .google: return BrowserLocalization.text("Google")
+        case .duckduckgo: return BrowserLocalization.text("DuckDuckGo")
+        case .bing: return BrowserLocalization.text("Bing")
+        case .ecosia: return BrowserLocalization.text("Ecosia")
+        case .startpage: return BrowserLocalization.text("Startpage")
+        case .kagi: return BrowserLocalization.text("Kagi")
+        case .brave: return BrowserLocalization.text("Brave Search")
+        case .qwant: return BrowserLocalization.text("Qwant")
+        case .custom: return BrowserLocalization.text("Custom")
         }
     }
 

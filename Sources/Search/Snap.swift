@@ -547,14 +547,14 @@ extension Browser {
         let web = tab.web
         let backing = web.window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
         guard let plan = SnapGeometry.plan(choice, zoom: web.pageZoom, backing: backing) else {
-            announce("Nothing there to capture")
+            announce(BrowserLocalization.text("Nothing there to capture"))
             finished?(["error": "nothing there"])
             return
         }
         let passing = tab.shy
         let file = file ?? SnapGeometry.file(copyOnly: prefs.copiesCapturesOnly, in: folder ?? downloadsFolder)
         let failed: (String?) -> Void = { [weak self] reason in
-            self?.announce("Couldn't capture this page")
+            self?.announce(BrowserLocalization.text("Couldn't capture this page"))
             finished?(["error": reason ?? "no picture"])
         }
         let done: (NSImage, Bool) -> Void = { [weak self] image, cropped in
@@ -599,13 +599,13 @@ extension Browser {
             let wrote = file.map { (try? data.png.write(to: $0, options: .atomic)) != nil } ?? false
             DispatchQueue.main.async {
                 guard let self else { return }
-                let copied = cropped ? "The top of the page copied" : "Copied"
+                let copied = cropped ? BrowserLocalization.text("The top of the page copied") : "Copied"
                 if let file, wrote {
-                    self.announce("\(copied) and saved to \(file.deletingLastPathComponent().lastPathComponent)", file: file)
+                    self.announce(BrowserLocalization.format("%1$@ and saved to %2$@", "\(copied)", "\(file.deletingLastPathComponent().lastPathComponent)"), file: file)
                 } else if file == nil {
                     self.announce(copied)
                 } else {
-                    self.announce("\(copied), but couldn't save it")
+                    self.announce(BrowserLocalization.format("%1$@, but couldn't save it", "\(copied)"))
                 }
                 let rep = NSBitmapImageRep(data: data.png)
                 finished?(["path": wrote ? file?.path ?? "" : "", "width": rep?.pixelsWide ?? 0,

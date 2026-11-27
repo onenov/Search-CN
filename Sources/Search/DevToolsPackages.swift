@@ -234,13 +234,13 @@ final class DevToolsPackages: ObservableObject {
 
         var errorDescription: String? {
             switch self {
-            case .missing: "The package's files are missing."
-            case .hash: "The package isn't the one the feed lists."
-            case .signature: "The package's signature doesn't hold up."
-            case .searchTooOld: "This package needs a newer Search. Update Search."
-            case .packageTooOld: "This package is too old for this Search. Update the package."
-            case .notAPackage: "This isn't a developer tools package."
-            case .layout: "The download isn't laid out as a package should be."
+            case .missing: BrowserLocalization.text("The package's files are missing.")
+            case .hash: BrowserLocalization.text("The package isn't the one the feed lists.")
+            case .signature: BrowserLocalization.text("The package's signature doesn't hold up.")
+            case .searchTooOld: BrowserLocalization.text("This package needs a newer Search. Update Search.")
+            case .packageTooOld: BrowserLocalization.text("This package is too old for this Search. Update the package.")
+            case .notAPackage: BrowserLocalization.text("This isn't a developer tools package.")
+            case .layout: BrowserLocalization.text("The download isn't laid out as a package should be.")
             }
         }
     }
@@ -823,7 +823,7 @@ struct DevToolsPackageList: View {
         let installed = packages.installed
         if listed.isEmpty {
             Rule()
-            Line("No packages offered right now", "They come with the next check for updates") { EmptyView() }
+            Line(BrowserLocalization.text("No packages offered right now"), BrowserLocalization.text("They come with the next check for updates")) { EmptyView() }
         }
         ForEach(listed) { offer in
             Rule()
@@ -831,9 +831,9 @@ struct DevToolsPackageList: View {
         }
         if installed.count > 1 {
             Rule()
-            Line("View › Developer uses", "Its menu and keys") {
+            Line(BrowserLocalization.text("View › Developer uses"), BrowserLocalization.text("Its menu and keys")) {
                 Picker("", selection: Binding(get: { packages.primary?.offer.id ?? "" }, set: { packages.primaryID = $0 })) {
-                    ForEach(installed.values.map(\.offer).sorted { $0.id < $1.id }) { Text($0.name).tag($0.id) }
+                    ForEach(installed.values.map(\.offer).sorted { $0.id < $1.id }) { Text(BrowserLocalization.text($0.name)).tag($0.id) }
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
@@ -846,32 +846,33 @@ struct DevToolsPackageList: View {
     private func row(_ offer: DevToolsOffer, installed: DevToolsPackages.Installed?) -> some View {
         let fresh = packages.offered.first { $0.id == offer.id }
         let size = ByteCountFormatter.string(fromByteCount: (fresh ?? offer).size, countStyle: .file)
-        let version = installed != nil ? "Installed" : "\(size) download"
-        let adds = offer.adds.isEmpty ? "" : "\nAdds: " + offer.adds.joined(separator: ", ")
+        let name = BrowserLocalization.text(offer.name)
+        let version = installed != nil ? BrowserLocalization.text("Installed") : BrowserLocalization.format("%1$@ download", size)
+        let adds = offer.adds.isEmpty ? "" : "\n" + BrowserLocalization.format("Adds: %1$@", offer.adds.map { BrowserLocalization.text($0) }.joined(separator: BrowserLocalization.text(", ")))
         switch packages.states[offer.id] ?? .idle {
         case .downloading(let done):
-            Line(offer.name, "Downloading… \(Int(done * 100))%") { Pill("Cancel") { packages.cancel(offer.id) } }
+            Line(name, BrowserLocalization.format("Downloading… %1$@%%", "\(Int(done * 100))")) { Pill(BrowserLocalization.text("Cancel")) { packages.cancel(offer.id) } }
         case .failed(let why):
-            Line(offer.name, why) {
+            Line(name, why) {
                 HStack(spacing: 6) {
-                    if fresh != nil { Pill("Try Again") { packages.install(offer.id) } }
-                    if installed != nil { Pill("Remove") { packages.remove(offer.id) } }
+                    if fresh != nil { Pill(BrowserLocalization.text("Try Again")) { packages.install(offer.id) } }
+                    if installed != nil { Pill(BrowserLocalization.text("Remove")) { packages.remove(offer.id) } }
                 }
             }
         case .removedLoaded:
-            Line(offer.name, "Removed. Restart Search to unload it.") { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, BrowserLocalization.text("Removed. Restart Search to unload it.")) { Pill(BrowserLocalization.text("Restart")) { Updater.shared.relaunch() } }
         case .updatedLoaded:
-            Line(offer.name, "Updated. Restart Search to use the new version.") { Pill("Restart") { Updater.shared.relaunch() } }
+            Line(name, BrowserLocalization.text("Updated. Restart Search to use the new version.")) { Pill(BrowserLocalization.text("Restart")) { Updater.shared.relaunch() } }
         case .idle:
-            Line(offer.name + (installed.map { " \($0.offer.display)" } ?? ""), "\(offer.summary)\(adds)\n\(version)") {
+            Line(name + (installed.map { " \($0.offer.display)" } ?? ""), "\(BrowserLocalization.text(offer.summary))\(adds)\n\(version)") {
                 HStack(spacing: 6) {
                     if let fresh, let installed, fresh.version > installed.offer.version {
-                        Pill("Update", filled: true) { packages.install(offer.id) }
+                        Pill(BrowserLocalization.text("Update"), filled: true) { packages.install(offer.id) }
                     }
                     if installed != nil {
-                        Pill("Remove") { packages.remove(offer.id) }
+                        Pill(BrowserLocalization.text("Remove")) { packages.remove(offer.id) }
                     } else if fresh != nil {
-                        Pill("Download", filled: true) { packages.install(offer.id) }
+                        Pill(BrowserLocalization.text("Download"), filled: true) { packages.install(offer.id) }
                     }
                 }
             }
