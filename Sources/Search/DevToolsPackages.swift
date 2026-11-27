@@ -102,7 +102,7 @@ struct DevToolsOffer: Equatable, Identifiable {
 @MainActor
 final class DevToolsPackages: ObservableObject {
     static let shared = DevToolsPackages()
-    nonisolated static let identifierPrefix = "com.officecommun.search.devtools."
+    nonisolated static let identifierPrefix = "browser.search.orevx.devtools."
 
     enum State: Equatable {
         case idle

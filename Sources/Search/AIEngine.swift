@@ -53,7 +53,7 @@ final class AIEngine: ObservableObject {
     }
     @Published var offered: Offer?
 
-    nonisolated static let identifier = "com.officecommun.search.ai-engine"
+    nonisolated static let identifier = "browser.search.orevx.ai-engine"
 
     enum State: Equatable {
         case absent

@@ -1,22 +1,14 @@
 #!/bin/bash
-# Puts the three files the site serves into the site: the disk image for
-# people, the ZIP for the updater, and the appcast that names them both.
-#
-#   ./publish.sh "../Office Commun Website/public/search"
-#   SEARCH_ARCH=x86_64 ./publish.sh "../Office Commun Website/public/search"
-#
-# ./build.sh release ship makes them first (release dmg makes them too, but
-# unnotarised — fine for trying, not for anyone else's Mac). The names never
-# change, so the site's links never have to. The Intel build (build/intel/)
-# goes into the folder's intel/, where Intel builds of Search look.
+# Stage a signed build in the update site's public directory.
+# ./publish.sh /path/to/public/search (SEARCH_ARCH=x86_64 for Intel)
 set -euo pipefail
 
 cd "$(dirname "$0")"
 [ $# -eq 1 ] || { echo "usage: ./publish.sh <folder>" >&2; exit 1; }
 ARCH="${SEARCH_ARCH:-arm64}"
 case "$ARCH" in
-  arm64) FROM="build"; FOLDER="$1" ;;
-  x86_64) FROM="build/intel"; FOLDER="${1%/}/intel" ;;
+  arm64) FROM="build"; SUFFIX="" ;;
+  x86_64) FROM="build/intel"; SUFFIX="/intel" ;;
   *) echo "SEARCH_ARCH is arm64 or x86_64, not “$ARCH”" >&2; exit 1 ;;
 esac
 FILES=(Search.dmg Search.zip appcast.json appcast.json.zip)
@@ -37,14 +29,26 @@ rm -rf "$CHIP"
 # read only it, and a broken one would stop every update without a word.
 CHECK="$(mktemp -d)"
 ditto -x -k "$FROM/appcast.json.zip" "$CHECK"
-codesign --verify -R='anchor apple generic and identifier "com.officecommun.search.appcast" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "7BYKA895MC"' "$CHECK/appcast.json" \
+codesign --verify -R='anchor apple generic and identifier "browser.search.orevx.appcast" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = "SMW8RR529T"' "$CHECK/appcast.json" \
   || { rm -rf "$CHECK"; echo "$FROM/appcast.json.zip doesn't verify — not publishing" >&2; exit 1; }
 cmp -s "$CHECK/appcast.json" "$FROM/appcast.json" || { rm -rf "$CHECK"; echo "the signed appcast isn't $FROM/appcast.json — not publishing" >&2; exit 1; }
 rm -rf "$CHECK"
 xcrun stapler validate -q "$FROM/Search.dmg" >/dev/null 2>&1 \
   || echo "note: $FROM/Search.dmg is not notarised — ./build.sh release ship does that" >&2
 
-mkdir -p "$FOLDER"
+BUILD="$(plutil -extract build raw -o - "$FROM/appcast.json")"
+[[ "$BUILD" =~ ^[0-9]+$ && "$VERSION" =~ ^[0-9.]+$ ]] || exit 1
+RELEASE="$VERSION-$BUILD"
+FEED_DIR="${1%/}$SUFFIX"
+FOLDER="$(dirname "${1%/}")/downloads/search/$RELEASE$SUFFIX"
+BASE="https://browser-update.orevx.com/downloads/search/$RELEASE$SUFFIX"
+for PAIR in 'url Search.zip sha256' 'dmg Search.dmg dmgSha256'; do
+  read -r FIELD NAME HASH <<< "$PAIR"
+  [ "$(plutil -extract "$FIELD" raw -o - "$FROM/appcast.json")" = "$BASE/$NAME" ] &&
+    [ "$(plutil -extract "$HASH" raw -o - "$FROM/appcast.json")" = "$(shasum -a 256 "$FROM/$NAME" | cut -d' ' -f1)" ] ||
+    { echo "archive differs from signed feed: $NAME" >&2; exit 1; }
+done
+mkdir -p "$FOLDER" "$FEED_DIR"
 # The AI engine the feed names, when it names one (build.sh, write_engine):
 # only a file whose hash is the one in the feed.
 ENGINEURL="$(python3 -c 'import json,sys; e=json.load(open(sys.argv[1])).get("ai",{}).get("engine"); print(e["url"] if e else "")' "$FROM/appcast.json")"
@@ -74,8 +78,8 @@ if [ -n "$DEVTOOLS" ]; then
     case "$NAME" in *-"$ARCH"-*.zip) ;; *) echo "$NAME isn't a $ARCH package — not publishing" >&2; exit 1 ;; esac
     UNPACKED="$(mktemp -d)"
     ditto -x -k "$PACKAGE" "$UNPACKED"
-    codesign --verify --strict -R="anchor apple generic and identifier \"com.officecommun.search.devtools.$ID\" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = \"7BYKA895MC\"" "$UNPACKED"/*.bundle \
-      || { rm -rf "$UNPACKED"; echo "$PACKAGE isn't signed with the Developer ID as com.officecommun.search.devtools.$ID — not publishing" >&2; exit 1; }
+    codesign --verify --strict -R="anchor apple generic and identifier \"browser.search.orevx.devtools.$ID\" and certificate 1[field.1.2.840.113635.100.6.2.6] and certificate leaf[field.1.2.840.113635.100.6.1.13] and certificate leaf[subject.OU] = \"SMW8RR529T\"" "$UNPACKED"/*.bundle \
+      || { rm -rf "$UNPACKED"; echo "$PACKAGE isn't signed with the Developer ID as browser.search.orevx.devtools.$ID — not publishing" >&2; exit 1; }
     rm -rf "$UNPACKED"
   done <<< "$DEVTOOLS"
   mkdir -p "$FOLDER/devtools"
@@ -84,7 +88,12 @@ if [ -n "$DEVTOOLS" ]; then
     echo "copied: $FROM/devtools/$NAME → $FOLDER/devtools/"
   done <<< "$DEVTOOLS"
 fi
-for FILE in "${FILES[@]}"; do
+for FILE in Search.zip Search.dmg; do
   cp "$FROM/$FILE" "$FOLDER/$FILE"
-  echo "copied: $FROM/$FILE → $FOLDER/$FILE"
+done
+for FILE in appcast.json appcast.json.zip; do
+  TEMP="$(mktemp "$FEED_DIR/.$FILE.XXXXXX")"
+  cp "$FROM/$FILE" "$TEMP"
+  chmod 644 "$TEMP"
+  mv -f "$TEMP" "$FEED_DIR/$FILE"
 done

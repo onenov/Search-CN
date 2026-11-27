@@ -15,7 +15,7 @@ import Security
 //
 // What the updater leaves alone, on purpose: everything in
 // ~/Library/Application Support/Search, the defaults under
-// com.officecommun.search, and the keychain. The session, the pins, the
+// browser.search.orevx, and the keychain. The session, the pins, the
 // history, the passwords — none of it is read, moved or rewritten here. Only
 // the bundle changes hands, and it keeps its bundle id and its signing
 // identity, so the keychain items the old build made open for the new one.
@@ -33,7 +33,7 @@ final class Updater: ObservableObject {
     /// else — and is the only way plain http is accepted, so a build that
     /// was not handed the variable only ever listens to the real site.
     /// SEARCH_FEED points a test run at a feed of its own. Only a test run:
-    /// the browser people use reads Office Commun's feed whatever the
+    /// the browser people use reads Orevx's feed whatever the
     /// environment it was started with says.
     static let feed: URL = {
         if overridden, let set = ProcessInfo.processInfo.environment["SEARCH_FEED"], let url = URL(string: set) {
@@ -43,9 +43,9 @@ final class Updater: ObservableObject {
         // SEARCH_ARCH=x86_64) and a feed beside it naming only Intel builds,
         // so neither kind of Mac is ever offered the other's.
         #if arch(x86_64)
-        return URL(string: "https://officecommun.com/search/intel/appcast.json")!
+        return URL(string: "https://browser-update.orevx.com/search/intel/appcast.json")!
         #else
-        return URL(string: "https://officecommun.com/search/appcast.json")!
+        return URL(string: "https://browser-update.orevx.com/search/appcast.json")!
         #endif
     }()
 
@@ -219,7 +219,7 @@ final class Updater: ObservableObject {
 
     /// The disk image, when the bundle can't be swapped where it is: fetched
     /// by Search itself, never through a web page, and opened only if its
-    /// hash is the signed feed's and its signature is Office Commun's.
+    /// hash is the signed feed's and its signature is Orevx's.
     @Published private(set) var fetchingDisk = false
     /// What a test run decided about a disk image, for the bench.
     static var diskVerdict = ""
@@ -319,7 +319,7 @@ final class Updater: ObservableObject {
     }
 
     private static func fetch() async -> Release? {
-        // The feed as Office Commun signed it: appcast.json.zip, next to the
+        // The feed as Orevx signed it: appcast.json.zip, next to the
         // plain one older builds read, holding the same file with its code
         // signature (build.sh). Only what comes out of it, checked, is read:
         // a feed a server or a hijacked answer made up is no feed at all.
@@ -378,10 +378,10 @@ final class Updater: ObservableObject {
     }
 
     /// The team that signs Search's releases, and with them its feed.
-    nonisolated static let team = "7BYKA895MC"
-    nonisolated static let feedIdentifier = "com.officecommun.search.appcast"
+    nonisolated static let team = "SMW8RR529T"
+    nonisolated static let feedIdentifier = "browser.search.orevx.appcast"
 
-    /// The feed inside `packed`, if it is Office Commun's: appcast.json with
+    /// The feed inside `packed`, if it is Orevx's: appcast.json with
     /// a code signature (codesign keeps it in the file's extended attributes,
     /// and ditto carries those in the ZIP) that holds up and meets the
     /// Developer ID requirement for the team and the feed's own identifier.

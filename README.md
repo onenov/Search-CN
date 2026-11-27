@@ -175,3 +175,9 @@ claude mcp add search -- "$PWD/search-mcp"
 ### 许可证
 
 源码采用 [MIT 许可证](LICENSE)。“Search”名称及应用图标归 Office Commun 所有。以自己的名义分发衍生版本前，请先更改应用名称。
+
+### macOS 自建更新源
+
+客户端从 `https://browser-update.orevx.com/search/appcast.json.zip` 获取签名清单，Intel 使用 `/search/intel/appcast.json.zip`。清单由与客户端相同团队的 Developer ID Application 证书签名，标识符为 `browser.search.orevx.appcast`。
+
+正式包经 `./build.sh release ship` 签名、公证后，运行 `./publish.sh /path/to/public/search` 可生成站点目录。Intel 构建和发布时均设置 `SEARCH_ARCH=x86_64`。上传时先同步 `downloads/search/<版本>-<构建号>/` 内的文件，再同步 `search/` 下的清单。

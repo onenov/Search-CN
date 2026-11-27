@@ -39,9 +39,7 @@
 #     (SEARCH_SIGN_IDENTITY names it; otherwise the first one found is used)
 #   - a notarytool profile: xcrun notarytool store-credentials "search"
 #     (SEARCH_NOTARY_PROFILE names it; default "search")
-#   - SEARCH_DOWNLOAD_URL, the https folder the three files are served from,
-#     for the appcast. Default https://officecommun.com/search, which is
-#     where Updater.feed in Updater.swift looks.
+#   - SEARCH_DOWNLOAD_URL overrides the versioned archive directory for testing.
 #
 # NOTES.md, next to this script, is what's new: newest release first, one
 # paragraph each. The first paragraph goes into the appcast, and from there
@@ -122,7 +120,7 @@ build_devtools() {
   ID="$(plutil -extract id raw -o - "$META")"
   PVERSION="$(plutil -extract version raw -o - "$META")"
   API="$(plutil -extract api raw -o - "$META")"
-  IDENT="com.officecommun.search.devtools.$ID"
+  IDENT="browser.search.orevx.devtools.$ID"
   swift build "${SWIFTFLAGS[@]}" --product "$PRODUCT"
   LIB="$(swift build "${SWIFTFLAGS[@]}" --show-bin-path)/lib$PRODUCT.dylib"
   [ "$(lipo -archs "$LIB")" = "$ARCH" ] || { echo "$LIB is not a $ARCH library" >&2; exit 1; }
@@ -154,7 +152,7 @@ build_devtools() {
 </plist>
 PLIST
   SIGNER="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-    | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+    | grep -o '"Developer ID Application: [^"]* (SMW8RR529T)"' | head -1 | tr -d '"' || true)}"
   # A release package is the Developer ID's or nothing: an ad-hoc one only
   # when asked for by name (SEARCH_SIGN_IDENTITY=-, for the tests), never
   # because no certificate was found. (A `release dmg` on a Mac without one
@@ -272,7 +270,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleExecutable</key><string>$NAME</string>
-  <key>CFBundleIdentifier</key><string>com.officecommun.search</string>
+  <key>CFBundleIdentifier</key><string>browser.search.orevx</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>CFBundleVersion</key><string>$BUILD</string>
@@ -391,7 +389,7 @@ fi
 # which is enough for the app to run on the machine that built it — and
 # which the updater refuses to swap anything in under.
 IDENTITY="${SEARCH_SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null \
-  | grep -o '"Developer ID Application: [^"]*"' | head -1 | tr -d '"' || true)}"
+  | grep -o '"Developer ID Application: [^"]* (SMW8RR529T)"' | head -1 | tr -d '"' || true)}"
 # Passkeys need an entitlement Apple grants to browsers on request, and a
 # Developer ID provisioning profile that carries it. With the profile next to
 # this script, both go in; without it, the app is signed as before, because
@@ -400,35 +398,43 @@ ENTITLEMENTS="Search.entitlements"
 # A release that ships without it loses passkeys and the keychain items the
 # entitled builds saved (1.0.6, build 202610241534, went out that way from a
 # worktree the git-ignored profile hadn't been copied into): ship refuses.
-if [ "$STEP" = "ship" ] && [ ! -f "Search.provisionprofile" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
+PROFILE_FILE="${SEARCH_PROVISIONING_PROFILE:-Search.provisionprofile}"
+if [ "$STEP" = "ship" ] && [ ! -f "$PROFILE_FILE" ] && [ -z "${SEARCH_ALLOW_NO_PASSKEYS:-}" ]; then
   echo "ship: Search.provisionprofile is missing here (it's git-ignored: copy it from the main checkout)" >&2
   exit 1
 fi
-if [ -f "Search.provisionprofile" ]; then
-  cp "Search.provisionprofile" "$APP/Contents/embedded.provisionprofile"
-  ENTITLEMENTS="Search.passkeys.entitlements"
-  echo "passkeys: profile embedded"
+if [ -f "$PROFILE_FILE" ] && [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
+  cp "$PROFILE_FILE" "$APP/Contents/embedded.provisionprofile"
+  ENTITLEMENTS="build/Search.signed.entitlements"
   # Sync with iCloud (ICloudSync.swift) needs the iCloud entitlements, and
   # those only open with a profile that carries the container: signed with
   # them and a profile from before, the app would not start. So they go in
-  # only when the profile names iCloud.com.officecommun.search; otherwise
+  # only when the profile names iCloud.browser.search.orevx; otherwise
   # the build is as before and Settings says it needs a new one. Of the
   # two keys a profile may or may not carry (the container's environment,
   # the pushes), only what it does carry is kept.
   PROFILE_PLIST="$(mktemp -t search-profile)"
-  security cms -D -i "Search.provisionprofile" > "$PROFILE_PLIST" 2>/dev/null || true
+  security cms -D -i "$PROFILE_FILE" > "$PROFILE_PLIST"
+  if [ "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$PROFILE_PLIST")" != "SMW8RR529T.browser.search.orevx" ]; then
+    echo "The provisioning profile does not match browser.search.orevx and its signing team." >&2
+    exit 1
+  fi
+  cp "Search.passkeys.entitlements" "$ENTITLEMENTS"
   profile_has() { /usr/libexec/PlistBuddy -c "Print :Entitlements:$1" "$PROFILE_PLIST" >/dev/null 2>&1; }
   if /usr/libexec/PlistBuddy -c "Print :Entitlements:com.apple.developer.icloud-container-identifiers" "$PROFILE_PLIST" 2>/dev/null \
-      | grep -q "iCloud.com.officecommun.search"; then
+      | awk '{$1=$1} $0=="iCloud.browser.search.orevx"{found=1} END{exit !found}'; then
     ENTITLEMENTS="build/Search.icloud.entitlements"
     mkdir -p build
     cp "Search.icloud.entitlements" "$ENTITLEMENTS"
     for key in com.apple.developer.icloud-container-environment com.apple.developer.aps-environment; do
       profile_has "$key" || /usr/libexec/PlistBuddy -c "Delete :$key" "$ENTITLEMENTS" >/dev/null
     done
-    echo "iCloud: the profile carries iCloud.com.officecommun.search, Sync with iCloud is in"
+    echo "iCloud: the profile carries iCloud.browser.search.orevx, Sync with iCloud is in"
   else
     echo "iCloud: the profile has no iCloud container, built without Sync with iCloud (Settings says it needs a new build)"
+  fi
+  if [ "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.web-browser.public-key-credential' "$PROFILE_PLIST" 2>/dev/null || true)" != true ]; then
+    /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.web-browser.public-key-credential' "$ENTITLEMENTS"
   fi
   rm -f "$PROFILE_PLIST"
 fi
@@ -494,7 +500,7 @@ echo "packed: $ZIP"
 # characters JSON minds escaped, is the line under the version in Settings.
 # Written last — after notarisation has stapled its ticket to the DMG, which
 # changes it — so the DMG's hash is the one people download.
-BASE="${SEARCH_DOWNLOAD_URL:-https://officecommun.com/search}"
+BASE="${SEARCH_DOWNLOAD_URL:-https://browser-update.orevx.com/downloads/search/$VERSION-$BUILD}"
 BASE="${BASE%/}$SUBFOLDER"
 NOTES=""
 if [ -f NOTES.md ]; then
@@ -513,8 +519,8 @@ write_engine() {
   [ "$ARCH" = "arm64" ] && [ -n "${SEARCH_AI_ENGINE_VERSION:-}" ] || return 0
   [[ "$SEARCH_AI_ENGINE_VERSION" =~ ^[0-9]+$ ]] || { echo "SEARCH_AI_ENGINE_VERSION is a whole number" >&2; exit 1; }
   [ -f "$ENGINE" ] || { echo "$ENGINE is missing — ./engine.sh arm64 makes it" >&2; exit 1; }
-  codesign --verify --strict -R='anchor apple generic and identifier "com.officecommun.search.ai-engine" and certificate leaf[subject.OU] = "7BYKA895MC"' "$ENGINE" \
-    || { echo "$ENGINE isn't signed with the Developer ID as com.officecommun.search.ai-engine" >&2; exit 1; }
+  codesign --verify --strict -R='anchor apple generic and identifier "browser.search.orevx.ai-engine" and certificate leaf[subject.OU] = "SMW8RR529T"' "$ENGINE" \
+    || { echo "$ENGINE isn't signed with the Developer ID as browser.search.orevx.ai-engine" >&2; exit 1; }
   local FILE="search-ai-engine-arm64-$SEARCH_AI_ENGINE_VERSION"
   mkdir -p "$OUT/ai"
   cp "$ENGINE" "$OUT/ai/$FILE"
@@ -568,11 +574,11 @@ JSON
   # in the ZIP). Builds from 1.0.4 read only this one; older ones read the
   # plain file beside it. No key of its own to keep, or to lose.
   rm -f "$OUT/appcast.json.zip"
-  if [ -n "$IDENTITY" ]; then
+  if [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ]; then
     local SIGNED
     SIGNED="$(mktemp -d)"
     cp "$OUT/appcast.json" "$SIGNED/appcast.json"
-    codesign --force --timestamp --sign "$IDENTITY" --identifier com.officecommun.search.appcast "$SIGNED/appcast.json"
+    codesign --force --timestamp --sign "$IDENTITY" --identifier browser.search.orevx.appcast "$SIGNED/appcast.json"
     ditto -c -k --sequesterRsrc "$SIGNED/appcast.json" "$OUT/appcast.json.zip"
     rm -rf "$SIGNED"
     echo "signed: $OUT/appcast.json.zip"
