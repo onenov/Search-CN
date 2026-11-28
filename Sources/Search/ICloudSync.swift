@@ -578,7 +578,7 @@ final class ICloudSync: ObservableObject {
     /// another profile's, whose tabs, pins and bookmarks don't sync.
     nonisolated static func profileLine(several: Bool, name: String, elsewhere: Bool) -> String? {
         guard several else { return nil }
-        return elsewhere ? "Syncs the \(name) profile · Switch to \(name) to sync" : "Syncs the \(name) profile"
+        return elsewhere ? BrowserLocalization.format("Syncs the %1$@ profile · Switch to %1$@ to sync", name) : BrowserLocalization.format("Syncs the %1$@ profile", name)
     }
 
     /// Turned on in Settings.
@@ -1250,7 +1250,7 @@ final class ICloudSync: ObservableObject {
         switch account {
         case .unknown: return problem ?? BrowserLocalization.text("Checking iCloud…")
         case .signedOut, .offForSearch, .restricted, .needsAttention, .unreachable:
-            return ICloudSync.line(account) ?? BrowserLocalization.text("Checking iCloud…")
+            return ICloudSync.line(account).map(BrowserLocalization.text) ?? BrowserLocalization.text("Checking iCloud…")
         case .signedIn:
             if let problem { return BrowserLocalization.format("Signed in to iCloud · %1$@", "\(problem)") }
             guard let lastSynced else { return BrowserLocalization.text("Signed in to iCloud · syncing…") }
