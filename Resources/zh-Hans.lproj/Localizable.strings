@@ -2347,3 +2347,15 @@
 "⌫ goes back a page and ⇧⌫ forward, as older browsers did" = "⌫ 向后翻一页，⇧⌫ 向前翻一页——这与旧版浏览器的操作方式相同";
 "⌫ goes back a page and ⇧⌫ forward, when you aren't typing in a field." = "⌫ 向后翻一页，⇧⌫ 向前翻一页——当然，这些操作都是在你没有在任何输入框中输入内容的时候进行的。";
 "⌫ leaving the page you were typing in." = "⌫ 正在编辑的页面将会被离开。";
+"Sign in to iCloud in System Settings" = "请在“系统设置”中登录 iCloud";
+"Turn on iCloud for Search in System Settings › Apple Account › iCloud" = "请前往“系统设置 › Apple 账户 › iCloud”，为 Search 开启 iCloud";
+"Your Apple Account needs attention in System Settings" = "请前往“系统设置”查看 Apple 账户提示";
+"Couldn't reach iCloud. Trying again." = "暂时无法连接 iCloud，正在重试。";
+"Syncs the %1$@ profile · Switch to %1$@ to sync" = "当前仅同步“%1$@”个人资料。切换到该资料即可同步。";
+"Syncs the %1$@ profile" = "正在同步“%1$@”个人资料";
+"Search is up to date" = "Search 已是最新版本";
+"Don't show this after updates" = "更新后不再显示";
+"A few small improvements and fixes." = "本次更新包含多项改进和修复。";
+"New: addresses like umbrel.local now open." = "现在可以打开 umbrel.local 这样的本地地址。";
+"See what changed" = "查看更新内容";
+"See what changed, in Settings" = "在设置中查看更新内容";
