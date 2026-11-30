@@ -187,18 +187,7 @@ enum WebKitBrowser {
                 return .site(item.title, url)
             }
         }
-        // Orion's favourites bar is a folder with no name at the top, as
-        // Safari's BookmarksBar is: its pages go at the top, as Safari's do,
-        // not into one folder called "Folder" (idea 1488).
-        var out: [Bookmark] = []
-        for item in ordered(top) {
-            if item.folder, item.title.trimmingCharacters(in: .whitespaces).isEmpty, seen.insert(item.id).inserted {
-                out += nodes(children[item.id] ?? [], depth: 1)
-            } else {
-                out += nodes([item], depth: 0)
-            }
-        }
-        return out
+        return nodes(top, depth: 0)
     }
 
     /// Safari's tree: the bar's pages at the top, the menu and the Reading

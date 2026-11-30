@@ -553,12 +553,6 @@ struct AddressField: NSViewRepresentable {
         self.size = size
     }
 
-    /// A field standing on a page's pane is not the one on show while a peek
-    /// covers it: the window's field is (see Browser.fieldOverPeek). The
-    /// pane's may still be made in the update that moves the field, so it is
-    /// kept from taking the keys by where it stands, not by when it was made.
-    private var takesKeys: Bool { !(tab != nil && browser.fieldOverPeek) }
-
     func makeCoordinator() -> Coordinator { Coordinator(browser: browser) }
 
     /// The field each window made last: the one on show. SwiftUI can make a
@@ -570,7 +564,7 @@ struct AddressField: NSViewRepresentable {
 
     func makeNSView(context: Context) -> Field {
         let field = Field()
-        if takesKeys { Self.shown.setObject(field, forKey: browser) }
+        Self.shown.setObject(field, forKey: browser)
         field.delegate = context.coordinator
         field.wanted = { [weak coordinator = context.coordinator, weak field] in
             guard let coordinator, let field else { return false }
@@ -789,13 +783,10 @@ struct AddressField: NSViewRepresentable {
             self.browser = browser
         }
 
-        /// See AddressField.takesKeys.
-        @MainActor private var takesKeys: Bool { !(tab != nil && browser.fieldOverPeek) }
-
         /// Whether `field` should have the keys: the one on show, over the
         /// page in front, with no tab being renamed.
         @MainActor func wantsKeys(_ field: Field) -> Bool {
-            takesKeys && (tab == nil || tab == browser.activeID) && browser.fieldShowing && browser.editingTab == nil
+            (tab == nil || tab == browser.activeID) && browser.fieldShowing && browser.editingTab == nil
                 && AddressField.shown.object(forKey: browser) === field
         }
 
@@ -805,7 +796,7 @@ struct AddressField: NSViewRepresentable {
             // request reaches the field over the page just left too, in the
             // moment before it goes: answered there, the keys went with it
             // and were left to the window, which beeps at every key.
-            guard takesKeys, tab == nil || tab == browser.activeID else { return }
+            guard tab == nil || tab == browser.activeID else { return }
             // One on its way out has no keys to take.
             guard AddressField.shown.object(forKey: browser) === field else { return }
             guard let window = field.window else {

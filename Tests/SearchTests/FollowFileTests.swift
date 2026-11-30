@@ -30,15 +30,13 @@ final class FollowFileTests: XCTestCase {
             // added: the column's slide, buttons at the top, the card in full
             // screen, the address bar and its width, the scroll bars, the glass window and the
             // Liquid Glass tab, the bounce, and ⌘1–⌘9 for spaces.
-            "slidesColumn", "doorsUp", "cardsInFullScreen", "squareFolded", "addressLine", "scrollbarsFade", "addressWidth", "glass", "glassGrain",
+            "slidesColumn", "doorsUp", "cardsInFullScreen", "addressLine", "scrollbarsFade", "addressWidth", "glass", "glassGrain",
             "glassClear", "glassStyle", "liquidTabs", "bounces", "spacesOnCommand",
             // Themes: the empty tab's background is part of the look.
-            "homeTheme", "homeThemeImage", "homeTuning", "homeThemeBehindSidebar",
+            "homeTheme", "homeThemeImage", "homeTuning",
             // The column narrowed to icons, and the sidebar button beside the
             // window's buttons (#1360, #1351).
             "narrowed", "narrowsToIcons", "foldButton",
-            // Only ⌘S brings the folded column back.
-            "foldStaysPut",
             // The bookmarks bar at the top of the sidebar (#1390).
             "bookmarksInSidebar",
             // A click on the tab you're on edits its address only (idea 951).
@@ -55,10 +53,6 @@ final class FollowFileTests: XCTestCase {
             "addressPlace",
             // A double click beside the tabs acts as the title bar (idea 1447).
             "tabRowDoubleClickLikeTitleBar",
-            // Pinned extensions at the address (#1793).
-            "extensionsAtAddress",
-            // Bigger pinned squares with Roomier tabs (idea 1484).
-            "roomySquares",
         ])
     }
 

@@ -130,11 +130,9 @@ Office Commun 是一家设计工作室。团队每天都在浏览器里工作，
 
 ### 在浏览器运行时测试
 
-在“设置 › 关于 › 开发者”中允许脚本控制 Search，然后点按“复制令牌”。在终端提示输入时粘贴令牌。重启 Search 或重新启用该选项后需要新的令牌。测试模式（`./bench --test` 或 `./bench --world NAME`）使用独立套接字，无需令牌。下面的 `2e7e7e89` 是示例标签页 ID，实际操作时请换成第一条命令返回的 ID。
+在“设置 › 通用”中允许脚本控制 Search。运行中的应用会在自己的目录下监听 Unix 套接字，只有当前用户可以访问。下面的 `2e7e7e89` 是示例标签页 ID，实际操作时请换成第一条命令返回的 ID。
 
 ```sh
-read -rs SEARCH_BENCH_TOKEN
-export SEARCH_BENCH_TOKEN
 ./bench open https://example.com     # 在标签栏末尾打开带烧瓶标记的测试标签页
 ./bench wait 2e7e7e89                 # 等待页面加载完成
 ./bench text 2e7e7e89                 # 读取网页文本

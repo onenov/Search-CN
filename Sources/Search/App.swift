@@ -208,10 +208,6 @@ struct SearchApp: App {
                         Text(glyph.title).tag(glyph)
                     }
                 }
-                Toggle("Show Tab Memory on Hover", isOn: Binding(
-                    get: { browser.prefs.showsTabMemory },
-                    set: { browser.prefs.showsTabMemory = $0 }
-                ))
                 // Every group of the space on screen, folded or opened at once.
                 Button("Fold All Groups") { browser.foldAllGroups(true) }
                     .shortcut("view.foldGroups")
@@ -339,10 +335,6 @@ struct SearchApp: App {
                     .shortcut("tabs.next")
                 Button("Previous Tab") { browser.step(-1) }
                     .shortcut("tabs.previous")
-                Button("Previous Visited Tab") { browser.jumpTab(back: true) }
-                    .shortcut("tabs.visitedBack")
-                Button("Next Visited Tab") { browser.jumpTab(back: false) }
-                    .shortcut("tabs.visitedForward")
                 Button("Search Tabs…") { browser.summon() }
                     .shortcut("tabs.search")
                 Divider()
@@ -438,12 +430,6 @@ struct SearchApp: App {
                 Button("Close Other Tabs") { if let tab = browser.active { browser.closeOthers(but: tab) } }
                     .shortcut("tabs.closeOthers")
                     .disabled(browser.tabs.count < 2)
-                // The right-click menu's Put to Sleep, for the tab in front,
-                // where App Shortcuts and Settings › Shortcuts can reach it
-                // (#1729). Why a tab stays awake is said when it's chosen.
-                Button("Put Tab to Sleep") { browser.sleepFront() }
-                    .shortcut("tabs.sleep")
-                    .disabled(!(browser.active?.isWeb ?? false) || browser.activeSplit != nil)
                 Button("Stop Sound in Tab") { browser.pauseMedia() }
                     .shortcut("tabs.mute")
             }
@@ -673,16 +659,13 @@ struct ContentView: View {
                 Color.black
             } else if browser.glassy {
                 GlassGround(prefs: browser.prefs, look: browser.wash)
-            } else if browser.homeBehindChrome {
-                HomeBackground(theme: browser.prefs.homeTheme, tuning: browser.prefs.homeTuning,
-                               image: browser.prefs.homeThemeImage)
             } else {
                 cards ? Palette.frame : Palette.ground
             }
             // As cards, the column, the bookmarks bar and the gaps around the
             // page share that ground, so the space's colour washes all of it
             // alike. Edge to edge the column and the strip bring their own.
-            if cards && !browser.glassy && !browser.homeBehindChrome { SpaceWash(look: browser.wash) }
+            if cards && !browser.glassy { SpaceWash(look: browser.wash) }
 
             // One stage, always. It starts beside the column and under the
             // strip, not behind them — a page sliding beneath floating chrome
@@ -731,11 +714,11 @@ struct ContentView: View {
                 .modifier(PixelOffset(offset: CGSize(width: sideOnRight ? farGap - laidFar : chrome.width - roomed.width,
                                                      height: chrome.height - roomed.height),
                                       scale: displayScale))
-                .modifier(CardEdge(on: cards && !browser.prefs.splitView && !browser.homeBehindChrome, insets: cardInsets,
+                .modifier(CardEdge(on: cards && !browser.prefs.splitView, insets: cardInsets,
                                    corner: cardCorner, scale: displayScale))
                 // The page's own view cut to the card, on the same frames.
                 .modifier(CardClip(card: cardInsets, corner: cardCorner, scale: displayScale,
-                                   on: cards && !browser.homeBehindChrome, squareTop: rowsInCard))
+                                   on: cards, squareTop: rowsInCard))
 
             // An extension's side panel, on the side away from the column
             // (see SidePanel.swift); two pages in Split View share what's left.
@@ -876,8 +859,6 @@ struct ContentView: View {
                     }
                 }
                 .animation(Motion.quick, value: browser.applePairing)
-        } else if browser.homeBehindChrome {
-            Color.clear
         } else if browser.prefs.homeTheme != .off {
             HomeBackground(theme: browser.prefs.homeTheme, tuning: browser.prefs.homeTuning,
                            image: browser.prefs.homeThemeImage)
@@ -998,7 +979,7 @@ struct ContentView: View {
     /// the page's card rather than on the window's ground above it (see
     /// Toolbar). Two pages side by side are each a card under the one row.
     private var rowsInCard: Bool {
-        toolbarShown && cards && !edgeToEdge && !browser.homeBehindChrome
+        toolbarShown && cards && !edgeToEdge
     }
 
     /// Beside a card, the window's ground; folded away (⌘S), the page is the
@@ -1117,12 +1098,10 @@ struct ContentView: View {
         // SplitStage owns the field whenever Split View is enabled, including
         // an ordinary tab that is not currently paired. Drawing it here too
         // leaves two offset address fields on a blank tab.
-        if browser.fieldOnWindow || browser.fieldOverPeek {
+        if browser.fieldOnWindow {
             // Settings › The field in the middle of the window: over the
             // whole window, as Arc's, in place of the page's (idea 753).
-            // And over a peek, whose panel covers the pane's field. It
-            // keeps the place the setting gives it (see fieldOverPeek).
-            Omnibox(browser: browser, over: true, high: browser.prefs.fieldOnWindow)
+            Omnibox(browser: browser, over: true, high: true)
         } else if !browser.prefs.splitView {
             ZStack {
                 HomeGrid(browser: browser)
@@ -1303,11 +1282,6 @@ struct ContentView: View {
                 browser.paintGround(window)
             }
             .onChange(of: browser.glassy) { _, _ in browser.paintGround(window) }
-            // Square corners with the column folded away (see WindowCorners):
-            // from the moment ⌘S gives the page the column's room.
-            .onChange(of: browser.squareCorners) { _, square in
-                WindowCorners.set(window, square: square, animated: true)
-            }
             // The lights sit on the strip's middle, which moves with its height.
             .onChange(of: browser.prefs.compactStrip) { _, _ in
                 DispatchQueue.main.async { Lights.refresh(window); measureLights() }
@@ -1616,7 +1590,6 @@ struct ContentView: View {
         if reveal == nil { reveal = FullScreenReveal(window: window, browser: browser) }
         if browser.fullScreen { reveal?.entering() }
         browser.paintGround(window)
-        WindowCorners.set(window, square: browser.squareCorners, animated: false)
         // The strip does the dragging, so the page underneath can't be grabbed
         // by accident while selecting text.
         window.isMovableByWindowBackground = false
@@ -1911,24 +1884,6 @@ struct ContentView: View {
             || browser.active?.built?.inputContext != nil
     }
 
-    /// Sends a caret-moving arrow key straight to the focused text editor or
-    /// web view so AppKit's menu bar never runs a command rebound to it.
-    /// SwiftUI's menuNeedsUpdate restores a CommandMenu item's keyEquivalent
-    /// right before performKeyEquivalent matches it, so merely clearing the
-    /// menu item and letting the event pass through still triggered Back and
-    /// Forward behind the floating New Tab field (#1734).
-    static func deliverCaretKey(_ event: NSEvent) -> Bool {
-        if let editor = event.window?.firstResponder as? NSTextView {
-            editor.keyDown(with: event)
-            return true
-        }
-        if let page = event.window?.firstResponder as? PageView {
-            page.keyDown(with: event)
-            return true
-        }
-        return false
-    }
-
     /// Menu items wearing a caret key — ⌘ or ⌥ with an arrow — set aside for
     /// one press so the field can have it. Put back on the next turn, after
     /// this event has been delivered: restoring before then would let the
@@ -2078,17 +2033,6 @@ struct ContentView: View {
                 return true
             }
             if browser.peekInFront {
-                // The field raised over the peek is above it: Escape puts
-                // the list's pick away first, then the field, and only then
-                // the peek, one step at a time.
-                if browser.fieldOverPeek {
-                    if browser.picked != nil {
-                        browser.picked = nil
-                        return true
-                    }
-                    browser.dismiss()
-                    return true
-                }
                 browser.closePeek()
                 return true
             }
@@ -2258,12 +2202,10 @@ struct ContentView: View {
                 if Command.styles.contains(command.id), !browser.prefs.sitesStyles { return false }
                 // An arrow the text system uses moves the caret, whichever
                 // command wears it — Back on ⌘←, or anything else on ⌘↑ or
-                // ⌥→. Handed straight to the focused editor or page here so
-                // the menu bar never sees it (#1734); only fall back to
-                // silencing menu items for other responders. A letter shortcut
-                // is not one of these and still runs.
+                // ⌥→. The menu wears the same key, so it is taken off for
+                // this press and the event goes on to the field. A letter
+                // shortcut is not one of these and still runs.
                 if combo.movesCaret, caretIn(event) {
-                    if ContentView.deliverCaretKey(event) { return true }
                     let stolen = ContentView.silenceCaretEquivalents()
                     if !stolen.isEmpty {
                         DispatchQueue.main.async { [stolen] in ContentView.restoreCaretEquivalents(stolen) }

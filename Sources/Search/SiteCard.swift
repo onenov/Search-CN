@@ -408,7 +408,6 @@ struct SiteCard: View {
                 Row(safety.title, submenu: true) { deeper = true }
             }
             Row(BrowserLocalization.text("Copy Address"), keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
-            Row("Share…", keys: ShortcutStore.shared.key(for: "file.share")?.display ?? "") { after { browser.share(tab, atPointer: true) } }
             Separator()
             Row(BrowserLocalization.text("Print…"), keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
             zoom
@@ -626,8 +625,7 @@ struct SiteCard: View {
             .frame(height: MenuMetrics.row)
             .help(BrowserLocalization.text("Turn off here if the site breaks; the page reloads"))
             .onChange(of: on) { _, value in
-                if value { Shield.shared.resumeBlocking(on: host) }
-                else { Shield.shared.pause(host, true) }
+                Shield.shared.pause(host, !value)
                 reload()
             }
         }

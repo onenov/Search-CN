@@ -9,11 +9,11 @@
     "Device toolbar",
     "Performance insights",
     "CSS overview",
-    "Coverage and Issues",
-    "Extension panels"
+    "Coverage",
+    "Issues"
   ],
-  "version": 3,
-  "display": "1.2",
+  "version": 2,
+  "display": "1.1",
   "api": 1,
   "principal": "SearchDevToolsFull",
   "menu": [

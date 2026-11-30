@@ -32,26 +32,14 @@ final class Links: NSObject, NSApplicationDelegate {
 
     /// Only the user's Quit command asks; updater and system termination
     /// still go straight through the existing cleanup below.
-    ///
-    /// Asks whenever Settings › General › Ask before quitting is on, or while
-    /// any download is still running so ⌘Q doesn't silently stop it (#1528,
-    /// idea 1154).
-    @MainActor static func shouldQuit(activeDownloads: Int? = nil) -> Bool {
+    @MainActor static func shouldQuit() -> Bool {
         guard !askingToQuit else { return false }
-        let activeDownloads = activeDownloads ?? Shared.fetches.activeCount
-        let confirms = Store.settings.bool(forKey: Preferences.confirmQuitKey)
-        guard confirms || activeDownloads > 0 else { return true }
+        guard Store.settings.bool(forKey: Preferences.confirmQuitKey) else { return true }
         askingToQuit = true
         defer { askingToQuit = false }
         let alert = NSAlert()
         alert.messageText = BrowserLocalization.text("Quit Search?")
-        if activeDownloads == 1 {
-            alert.informativeText = "A download is still in progress. Quitting now will stop it."
-        } else if activeDownloads > 1 {
-            alert.informativeText = "\(activeDownloads) downloads are still in progress. Quitting now will stop them."
-        } else {
-            alert.informativeText = BrowserLocalization.text("Your windows and tabs will close.")
-        }
+        alert.informativeText = BrowserLocalization.text("Your windows and tabs will close.")
         alert.addButton(withTitle: BrowserLocalization.text("Quit")).keyEquivalent = ""
         let cancel = alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
         alert.window.defaultButtonCell = cancel.cell as? NSButtonCell
@@ -313,28 +301,17 @@ final class Links: NSObject, NSApplicationDelegate {
     /// tabs. Its session is written as it closes (see Browsers.closing).
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
-    /// New Window and New Private Tab in the Dock icon's menu, as every
-    /// browser has them (idea 1490).
+    /// New Window in the Dock icon's menu, as every browser has it.
     func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
         let menu = NSMenu()
-        for (title, action) in [(BrowserLocalization.text("New Window"), #selector(newWindow)), ("New Private Tab", #selector(newPrivateTab))] {
-            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-            item.target = self
-            menu.addItem(item)
-        }
+        let item = NSMenuItem(title: BrowserLocalization.text("New Window"), action: #selector(newWindow), keyEquivalent: "")
+        item.target = self
+        menu.addItem(item)
         return menu
     }
 
     @objc private func newWindow() {
         MainActor.assumeIsolated { Browsers.newWindow() }
-    }
-
-    /// As ⇧⌘N: into the window in front, the closed one brought back first.
-    @objc private func newPrivateTab() {
-        MainActor.assumeIsolated {
-            Browsers.frontBrowser.newShyTab()
-            NSApp.activate(ignoringOtherApps: true)
-        }
     }
 
     /// The browser, once it has a window. Anything that came earlier is

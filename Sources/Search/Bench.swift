@@ -2,14 +2,13 @@ import Combine
 import AppKit
 import AuthenticationServices
 import LocalAuthentication
-import Security
 import SwiftUI
 import WebKit
 
 // A way for a script on this Mac to drive the browser you already have open,
 // in tabs of its own, without ever taking the window from you.
 //
-// Off unless switched on in Settings › About › Developer. On, the app listens on a Unix
+// Off unless switched on in Settings › General. On, the app listens on a Unix
 // socket in its own folder — readable by this user and nobody else, and the
 // other end is checked for the same uid before a word is read. One JSON
 // object per line in, one per line out, one request per connection. The
@@ -45,7 +44,6 @@ final class Bench {
 
     /// True while something is listening.
     private(set) var running = false
-    private(set) var token: String?
 
     /// How many times each view that counts itself was built ("hoversweep").
     /// Test runs only; anywhere else counting is one check of a constant.
@@ -97,9 +95,6 @@ final class Bench {
     /// since a row built anew can appear before the one it replaces has
     /// gone: the last to appear answers, until the last one goes.
     static var hoverRows: [Tab.ID: (Bool) -> Void] = [:]
-    /// Page views the bench keeps hold of after their tab let them go, for
-    /// "holdpage" (Tests/closed_process.py).
-    static var heldPages: [PageView] = []
     private static var hoverRowsShown: [Tab.ID: Int] = [:]
     static func rowAppeared(_ id: Tab.ID, hover: @escaping (Bool) -> Void) {
         guard counting else { return }
@@ -155,8 +150,6 @@ final class Bench {
 
     func start(for browser: Browser) {
         guard !running else { return }
-        let token = Store.testing ? nil : Bench.makeToken()
-        guard Store.testing || token != nil else { return }
         self.browser = browser
         if Store.testing { Bench.watchScreens() }
         // Nor App Nap, which a test run behind other windows falls into.
@@ -193,16 +186,14 @@ final class Bench {
 
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
         source.setEventHandler { [weak self] in self?.accept() }
+        source.resume()
         accepting = source
         listener = fd
-        self.token = token
         running = true
-        source.resume()
     }
 
     func stop() {
         guard running else { return }
-        token = nil
         accepting?.cancel()
         accepting = nil
         close(listener)
@@ -318,28 +309,7 @@ final class Bench {
 
     // MARK: - the commands
 
-    /// Keep a token only while the bench is open so closing it ends access.
-    static func makeToken() -> String? {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else { return nil }
-        return bytes.map { String(format: "%02x", $0) }.joined()
-    }
-
-    static func authorized(_ request: [String: Any], token: String?, testing: Bool) -> Bool {
-        if testing { return true }
-        guard let token, let given = request["token"] as? String else { return false }
-        // Compared in constant time: how long a wrong guess takes says
-        // nothing about how much of it was right.
-        let expected = Array(token.utf8), offered = Array(given.utf8)
-        guard expected.count == offered.count else { return false }
-        return timingsafe_bcmp(expected, offered, expected.count) == 0
-    }
-
     private func handle(_ request: [String: Any], _ given: @escaping ([String: Any]) -> Void) {
-        guard Bench.authorized(request, token: token, testing: Store.testing) else {
-            given(["error": "Bench token required or expired — copy it in Settings › About › Developer"])
-            return
-        }
         // One answer, and always one: a page that never replies to a script
         // would otherwise hold the bench — every later command waits behind it.
         var answered = false
@@ -1274,23 +1244,6 @@ final class Bench {
                 ])
             }
 
-        case "holdpage":
-            // Holds a tab's page view, as a call still waiting on the page
-            // does, so a test can close or sleep the tab and see whether the
-            // page and its process go anyway (#1806). "release": true lets
-            // go of every one held. Only on a SEARCH_PROBE run.
-            guard Store.testing else { answer(["error": "holdpage only works on a --test run"]); return }
-            if request["release"] as? Bool == true {
-                Bench.heldPages = []
-                answer(["held": 0])
-                return
-            }
-            if request["id"] != nil {
-                guard let tab = find(request, in: browser), let web = tab.built else { answer(["error": "no page to hold"]); return }
-                Bench.heldPages.append(web)
-            }
-            answer(["held": Bench.heldPages.count, "closed": Bench.heldPages.map { Web.closed($0) }])
-
         case "windows":
             // The windows, oldest first, and what the tests do to them. Only
             // on a SEARCH_PROBE run: it opens and closes windows.
@@ -1607,12 +1560,6 @@ final class Bench {
             let shown = Bench.addressField(in: (browser.window ?? Links.window)?.contentView)
             out["placeholder"] = shown?.placeholderAttributedString?.string ?? shown?.placeholderString ?? ""
             out["fieldName"] = shown?.accessibilityLabel() ?? ""
-            // Where the field sits in the window, from its top-left, in
-            // points, for what is over what (see `hit`).
-            if let shown, let window = browser.window ?? Links.window {
-                let r = shown.convert(shown.bounds, to: nil)
-                out["fieldFrame"] = [Int(r.minX), Int(window.frame.height - r.maxY), Int(r.width), Int(r.height)]
-            }
             out["windows"] = NSApp.windows.map { window -> [String: Any] in
                 [
                     "kind": "\(type(of: window))",
@@ -4753,71 +4700,6 @@ final class Bench {
                 answer(["on": MeetPiP.on, "windows": windows.map(\.state),
                         "armed": (browser.tabs + browser.parkedTabs).filter(\.meetPiPArmed).map(\.id.uuidString),
                         "visibleOnScreen": windows.contains { $0.panel.isVisible }])
-            }
-
-        case "cross":
-            // A tab's cross clicked across the top, as a hand clicks it. The
-            // window hands the press and the release to the cross, and lets
-            // the tab's own gestures under it hear them too: its press, which
-            // brings a tab forward as the button goes down (TabPress), and
-            // its click, on the way up (OneClick). A hidden probe's window
-            // hands a made event to no view, so both are given here, each
-            // asked first, as the tab's gestures ask, whether the click is a
-            // cross's (CloseClick.holds). "unguarded": true leaves the
-            // asking out, as before #1783: the tab came forward, then closed.
-            // The pointer is never over a hidden tab, so the cross is shown
-            // as though it were. Which tabs were on screen meanwhile comes
-            // back, and whether a video floated.
-            guard Store.testing else { answer(["error": "cross only works on a --test run"]); return }
-            guard let tab = find(request, in: browser) else { answer(missing(request)); return }
-            guard let window = browser.window, let root = window.contentView?.superview else { answer(["error": "no window"]); return }
-            root.layoutSubtreeIfNeeded()
-            func cross(in view: NSView) -> CloseClick.Cross? {
-                if let found = view as? CloseClick.Cross, found.tab == tab.id { return found }
-                for sub in view.subviews { if let found = cross(in: sub) { return found } }
-                return nil
-            }
-            guard let target = cross(in: root) else { answer(["error": "no cross for that tab across the top"]); return }
-            target.armed = true
-            let guarded = request["unguarded"] as? Bool != true
-            let point = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
-            func event(_ type: NSEvent.EventType) -> NSEvent? {
-                NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                                   windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-                                   pressure: type == .leftMouseUp ? 0 : 1)
-            }
-            var seen: [String] = []
-            let watch = browser.$activeID.sink { id in
-                if let id, let short = browser.tabs.first(where: { $0.id == id }).map(Bench.short) { seen.append(short) }
-            }
-            let before = browser.tabs.count
-            var heard: [String] = []
-            CloseClick.pressed()
-            guard let down = event(.leftMouseDown) else { answer(["error": "no event"]); return }
-            target.mouseDown(with: down)
-            // The tab's press.
-            if !guarded || !CloseClick.holds(down) {
-                heard.append("press")
-                browser.clearTabSelection()
-                browser.select(tab)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-                guard let up = event(.leftMouseUp) else { return }
-                target.mouseUp(with: up)
-                // The tab's click, which the press made the live one.
-                if !guarded || !CloseClick.holds(up) {
-                    heard.append("click")
-                    if browser.tabs.contains(where: { $0.id == tab.id }), browser.activeID != tab.id { browser.select(tab) }
-                }
-                DispatchQueue.main.asyncAfter(deadline: .now() + (request["wait"] as? Double ?? 1.5)) {
-                    watch.cancel()
-                    answer(["closed": !browser.tabs.contains { $0.id == tab.id },
-                            "tabsBefore": before, "tabsAfter": browser.tabs.count, "heard": heard,
-                            "active": browser.active.map(Bench.short) ?? "", "seen": seen,
-                            "showing": browser.floater.showing,
-                            "floating": browser.tabs.first { $0.id == browser.floating }.map(Bench.short) ?? "",
-                            "later": CloseClick.holds(nil, now: ProcessInfo.processInfo.systemUptime)])
-                }
             }
 
         case "float":

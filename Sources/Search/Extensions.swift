@@ -119,7 +119,6 @@ final class Extensions: NSObject, ObservableObject {
     private(set) var started = false
     /// Waiting for that (see whenStarted).
     private var onStarted: [() -> Void] = []
-    private var onLoaded: [UUID: (ids: Set<String>, then: () -> Void)] = [:]
     /// The window in front's adapter.
     var window: ExtensionWindow? { browser.map(window(of:)) }
 
@@ -271,39 +270,6 @@ final class Extensions: NSObject, ObservableObject {
     /// Whether a page loaded now would miss extensions still to load.
     var starting: Bool { !started && installed.contains(where: \.enabled) }
 
-    static let externalStartupLimit: TimeInterval = 3
-
-    /// Read the installed copies of manifests WebKit hasn't loaded yet.
-    func pendingExternalIDs(for url: URL) -> Set<String> {
-        guard starting, let scheme = url.scheme?.lowercased(),
-              scheme == "https" || scheme == "http" else { return [] }
-        var listings: [String: [String]] = [:]
-        for item in installed where item.enabled && contexts[item.id] == nil {
-            let manifest = Self.folder(for: item.id).appendingPathComponent("manifest.json")
-            guard let data = try? Data(contentsOf: manifest),
-                  let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            else { continue }
-            listings[item.id] = ExtensionExternal.patterns(in: object)
-        }
-        return ExtensionExternal.pendingIDs(for: url, in: listings)
-    }
-
-    /// Let a page go as soon as its own extensions are ready.
-    func whenLoaded(ids: Set<String>, within limit: TimeInterval, _ then: @escaping () -> Void) {
-        guard !started, !ids.allSatisfy({ contexts[$0] != nil }) else { return then() }
-        let ticket = UUID()
-        onLoaded[ticket] = (ids, then)
-        DispatchQueue.main.asyncAfter(deadline: .now() + limit) { [weak self] in
-            self?.onLoaded.removeValue(forKey: ticket)?.then()
-        }
-    }
-
-    private func releaseLoaded() {
-        for (ticket, wait) in onLoaded where started || wait.ids.allSatisfy({ contexts[$0] != nil }) {
-            onLoaded.removeValue(forKey: ticket)?.then()
-        }
-    }
-
     /// Runs once every extension switched on has loaded, or after `limit`
     /// seconds, whichever comes first — for a page that should have its
     /// extensions' early scripts, and shouldn't wait forever for them.
@@ -321,7 +287,6 @@ final class Extensions: NSObject, ObservableObject {
 
     private func markStarted() {
         started = true
-        releaseLoaded()
         let waiting = onStarted
         onStarted = []
         waiting.forEach { $0() }
@@ -752,7 +717,6 @@ final class Extensions: NSObject, ObservableObject {
             // Keys you gave its commands in Settings › Shortcuts (#189).
             ShortcutStore.shared.adopt(context, id: item.id)
             actionsChanged += 1
-            releaseLoaded()
             return true
         } catch {
             NSLog("Extensions: couldn't load %@: %@", item.id, error.localizedDescription)
@@ -1203,58 +1167,10 @@ final class Extensions: NSObject, ObservableObject {
     }
 
     func setPinned(_ id: String, _ on: Bool) {
-        guard let index = installed.firstIndex(where: { $0.id == id }), (installed[index].pinned ?? false) != on else { return }
-        let order = Extensions.pinning(id, on, pinned: pinnedIDs)
+        guard let index = installed.firstIndex(where: { $0.id == id }) else { return }
         installed[index].pinned = on
         save()
-        pinnedOrder = order
-    }
-
-    /// Apart from `installed`, whose order picks the new tab page and the launch order.
-    private static let pinnedOrderKey = "extensions.pinnedOrder"
-
-    private var pinnedOrder: [String] {
-        get { Store.settings.stringArray(forKey: Extensions.pinnedOrderKey) ?? [] }
-        set {
-            Store.settings.set(newValue, forKey: Extensions.pinnedOrderKey)
-            actionsChanged += 1
-        }
-    }
-
-    private var pinnedIDs: [String] {
-        Extensions.ordered(installed.filter { $0.pinned == true }.map(\.id), by: pinnedOrder)
-    }
-
-    var pinnedButtons: [Button] {
-        let pressable = Dictionary(buttons.filter(\.pinned).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return pinnedIDs.compactMap { pressable[$0] }
-    }
-
-    func movePinned(_ id: String, to index: Int) {
-        let order = Extensions.moving(id, to: index, shown: pinnedButtons.map(\.id), all: pinnedIDs)
-        if order != pinnedOrder { pinnedOrder = order }
-    }
-
-    nonisolated static func ordered(_ ids: [String], by order: [String]) -> [String] {
-        let pinned = Set(ids)
-        var seen = Set<String>()
-        let listed = order.filter { pinned.contains($0) && seen.insert($0).inserted }
-        return listed + ids.filter { !seen.contains($0) }
-    }
-
-    nonisolated static func moving(_ id: String, to index: Int, shown: [String], all: [String]) -> [String] {
-        guard let from = shown.firstIndex(of: id), shown.indices.contains(index), from != index else { return all }
-        var now = shown
-        now.remove(at: from)
-        now.insert(id, at: index)
-        let moved = Set(shown)
-        var next = now.makeIterator()
-        return all.map { moved.contains($0) ? next.next() ?? $0 : $0 }
-    }
-
-    nonisolated static func pinning(_ id: String, _ on: Bool, pinned: [String]) -> [String] {
-        let others = pinned.filter { $0 != id }
-        return on ? others + [id] : others
+        actionsChanged += 1
     }
 
     /// Reads what was unpacked, asks, and — on yes — moves it into place and
@@ -1305,13 +1221,11 @@ final class Extensions: NSObject, ObservableObject {
         loadedBefore.remove(id)
         installing.remove(id)
         Store.settings.removeObject(forKey: "extensions.newtab.\(id)")
-        Store.settings.removeObject(forKey: Browser.ownBoxKey(id))
         Store.settings.removeObject(forKey: "extensions.private.\(id)")
         SiteAccess.forget(id)
         clickGrants[id] = nil
         Store.settings.removeObject(forKey: "extensions.kept.\(id)")
         ExtensionPopup.forget(id)
-        if pinnedOrder.contains(id) { pinnedOrder.removeAll { $0 == id } }
         installed.removeAll { $0.id == id }
         save()
         try? FileManager.default.removeItem(at: Extensions.folder(for: id))
@@ -2043,14 +1957,6 @@ final class Extensions: NSObject, ObservableObject {
     /// Where a popup hangs when its extension isn't pinned: the puzzle button.
     static let menuAnchor = "__menu"
 
-    /// Opens Settings › Extensions and puts away the puzzle's dropdown, as
-    /// Manage Extensions… and right-clicking or double-clicking the puzzle
-    /// button do (idea 1007).
-    func openManager(in target: Browser? = nil) {
-        menuOwner = nil
-        (target ?? browser)?.show(InternalPage(.settings, SettingsPanel.Page.extensions.rawValue))
-    }
-
     /// One per loaded extension that has something to press, in install order.
     var buttons: [Button] {
         _ = actionsChanged
@@ -2082,10 +1988,6 @@ final class Extensions: NSObject, ObservableObject {
     /// its popup, or a page of its in a tab. Real events only: a page's
     /// script can dispatch one, but it never reaches here.
     static var touched: [String: Date] = [:]
-    /// When you last clicked or typed in any web page: an extension frame
-    /// embedded in a website has no page of the extension's own to touch
-    /// (see ExtensionShims, "permissions.confirmAllHosts").
-    static var pageTouched: Date?
     /// What every extension page's view shares, by which a tab knows it
     /// shows one (see ExtensionPageDelegate).
     static weak var pages: WKUserContentController?
@@ -2099,7 +2001,6 @@ final class Extensions: NSObject, ObservableObject {
                 ? event.window?.firstResponder as? NSView
                 : event.window?.contentView?.superview?.hitTest(event.locationInWindow)
             while let found = view, !(found is WKWebView) { view = found.superview }
-            if view != nil { Extensions.pageTouched = Date() }
             if let url = (view as? WKWebView)?.url, url.scheme?.lowercased() == Extensions.scheme, let id = url.host() {
                 Extensions.touched[id] = Date()
             }
@@ -2677,72 +2578,6 @@ struct ExtensionSlot: View {
             ExtensionButtons(browser: browser, extensions: .shared, edge: edge, room: room, puzzle: puzzle, live: live)
         }
     }
-
-    static let step: CGFloat = 26 + 2
-
-    static func cells(_ count: Int) -> [CGRect] {
-        (0..<count).map { CGRect(x: CGFloat($0) * step, y: 0, width: 26, height: 26) }
-    }
-}
-
-struct ExtensionsAtAddress: View {
-    var browser: Browser?
-    let width: CGFloat
-    let beside: Bool
-    var shown = true
-
-    var body: some View {
-        if #available(macOS 15.4, *) {
-            Placed(browser: browser, extensions: .shared, width: width, beside: beside, shown: shown)
-        }
-    }
-
-    static let height: CGFloat = 28
-    static let gap: CGFloat = 8
-    static let narrowest: CGFloat = 40
-    static let most = 5
-    /// 96 pt of address text, its padding, the gaps between its parts and the site card button.
-    static let addressRoom: CGFloat = 96 + 10 + 4 + 3 * 6 + 22
-
-    static func beside(width: CGFloat) -> Int {
-        max(0, Int(((width - addressRoom + ExtensionSlot.step - 26) / ExtensionSlot.step).rounded(.down)))
-    }
-
-    static func cells(_ count: Int, width: CGFloat) -> [CGRect] {
-        let fits = min(most, max(1, Int(((width + gap) / (narrowest + gap)).rounded(.down))))
-        return SideBar.pinRows(count, most: fits).enumerated().flatMap { row, n in
-            let cell = (width - CGFloat(n - 1) * gap) / CGFloat(n)
-            return (0..<n).map { CGRect(x: CGFloat($0) * (cell + gap), y: CGFloat(row) * (height + gap), width: cell, height: height) }
-        }
-    }
-
-    @available(macOS 15.4, *)
-    private struct Placed: View {
-        var browser: Browser?
-        @ObservedObject var extensions: Extensions
-        let width: CGFloat
-        let beside: Bool
-        let shown: Bool
-
-        var body: some View {
-            let pinned = extensions.pinnedButtons
-            let fit = pinned.count <= ExtensionsAtAddress.beside(width: width)
-            if beside, fit, !pinned.isEmpty {
-                // Trailing: the anchors stay put under an open popup.
-                ExtensionButtons.PinnedExtensions(browser: browser, extensions: extensions, buttons: pinned,
-                                                  cells: ExtensionSlot.cells(pinned.count))
-                    .opacity(shown ? 1 : 0)
-                    .frame(width: shown ? nil : 0, alignment: .trailing)
-                    .allowsHitTesting(shown)
-            } else if !beside, !fit {
-                ExtensionButtons.PinnedExtensions(browser: browser, extensions: extensions, buttons: pinned,
-                                                  cells: ExtensionsAtAddress.cells(pinned.count, width: width), plated: true)
-                    .padding(.bottom, ExtensionsAtAddress.gap)
-            } else if !beside {
-                Color.clear.frame(height: 0)
-            }
-        }
-    }
 }
 
 /// Whether one copy of a window's puzzle has its list open. The window's
@@ -2781,13 +2616,14 @@ private struct ExtensionButtons: View {
     var body: some View {
         if !extensions.installed.isEmpty {
             HStack(spacing: 2) {
-                let pinned = Array(extensions.pinnedButtons.prefix(room ?? .max))
-                if !pinned.isEmpty {
-                    PinnedExtensions(browser: browser, extensions: extensions, buttons: pinned, cells: ExtensionSlot.cells(pinned.count))
+                ForEach(extensions.buttons.filter(\.pinned).prefix(room ?? .max)) { button in
+                    ActionButton(button: button) { extensions.press(button.id, in: browser) }
+                        .background(Anchor(id: button.id, browser: browser))
+                        .contextMenu { ExtensionActions(id: button.id, name: button.name, browser: browser, extensions: extensions) }
                 }
                 let key = Extensions.menuKey(browser)
                 Door(icon: "puzzlepiece.extension", on: PuzzleList.open(owner: extensions.menuOwner, key: key, live: live),
-                     help: BrowserLocalization.text("Extensions"), alternate: { extensions.openManager(in: browser) }, nudge: 1) {
+                     help: BrowserLocalization.text("Extensions"), nudge: 1) {
                     extensions.menuOwner = PuzzleList.pressed(owner: extensions.menuOwner, key: key, live: live)
                 }
                 .background(Anchor(id: Extensions.menuAnchor, browser: browser))
@@ -2807,46 +2643,20 @@ private struct ExtensionButtons: View {
         }
     }
 
-    fileprivate struct PinnedExtensions: View {
-        var browser: Browser?
-        @ObservedObject var extensions: Extensions
-        let buttons: [Extensions.Button]
-        let cells: [CGRect]
-        var plated = false
-
-        var body: some View {
-            PinGrid(cells: cells) {
-                ForEach(Array(buttons.enumerated()), id: \.element.id) { index, button in
-                    ActionButton(button: button, size: cells.indices.contains(index) ? cells[index].size : CGSize(width: 26, height: 26),
-                                 plated: plated) { extensions.press(button.id, in: browser) }
-                        .background(Anchor(id: button.id, browser: browser))
-                        .contextMenu { ExtensionActions(id: button.id, name: button.name, browser: browser, extensions: extensions) }
-                        .modifier(PinCarried(index: index, cells: cells, button: true) { extensions.movePinned(button.id, to: $0) })
-                }
-            }
-            .coordinateSpace(name: "pins")
-        }
-    }
-
     private struct ActionButton: View {
         let button: Extensions.Button
-        var size = CGSize(width: 26, height: 26)
-        var plated = false
         let press: () -> Void
-        @Environment(\.greys) private var greys
         @State private var hovering = false
-
-        private var corner: CGFloat { plated ? size.height * 9 / 34 : 8 }
-        private var ground: Color {
-            plated ? (hovering ? greys.tileHover : greys.tile) : hovering ? Palette.hover : .clear
-        }
 
         var body: some View {
             SwiftUI.Button(action: press) {
                 ExtensionIcon(button: button, size: 15)
-                    .frame(width: size.width, height: size.height)
-                    .background(RoundedRectangle(cornerRadius: corner, style: .continuous).fill(ground))
-                    .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+                    .frame(width: 26, height: 26)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(hovering ? Palette.hover : .clear)
+                    )
+                    .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
             .buttonStyle(.plain)
             .onHover { hovering = $0 }
@@ -3020,7 +2830,9 @@ private struct ExtensionMenu: View {
                     DispatchQueue.main.async { extensions.installFolder() }
                 }
                 Foot("gearshape", BrowserLocalization.text("Manage Extensions…")) {
-                    extensions.openManager(in: browser)
+                    extensions.menuOpen = false
+                    Store.settings.set("extensions", forKey: "settings.page")
+                    (browser ?? extensions.browser)?.tuning = true
                 }
             }
             .padding(6)
