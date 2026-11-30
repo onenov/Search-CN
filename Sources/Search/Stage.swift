@@ -44,7 +44,7 @@ struct Page: View {
             // Split panes draw their layers through here too.
             // Cut to the card's corners itself, as Search's own pages are:
             // the card's clip doesn't reach under the page's AppKit view.
-            if tab.isBlank {
+            if tab.isBlank && browser?.homeBehindChrome != true {
                 BlankWall()
                     .clipShape(Metrics.cardOutline(corner, squareTop: squareTop))
             }
@@ -365,9 +365,37 @@ final class StageView: NSView {
         return false
     }
 
+    /// Whether this page has a video out in macOS's picture in picture (or is
+    /// entering it). Kept in the window unseen like a page on a call: detached
+    /// from its window and paused, WebKit demotes and can suspend its process,
+    /// leaving macOS's picture in picture window stuck with unresponsive buttons.
+    static func inPictureInPicture(_ view: NSView) -> Bool {
+        (view as? PageView)?.inPictureInPicture == true
+    }
+
+    private static func shouldHold(_ view: NSView) -> Bool {
+        onCall(view) || inPictureInPicture(view)
+    }
+
     /// Whether this page is one kept here unseen for its call.
     func holdsCall(_ view: NSView) -> Bool {
         calls[ObjectIdentifier(view)]?.web === view
+    }
+
+    /// Whether this page is kept here unseen for macOS picture in picture.
+    func holdsPictureInPicture(_ view: NSView) -> Bool {
+        view.superview === self && view !== wanted && Self.inPictureInPicture(view)
+    }
+
+    /// Whether any unseen page here is kept for macOS picture in picture.
+    var hasHeldPictureInPicture: Bool {
+        subviews.contains { holdsPictureInPicture($0) }
+    }
+
+    /// Re-evaluate held background views after a page leaves picture in picture.
+    func updateHeld() {
+        settle()
+        superview?.needsLayout = true
     }
 
     func keep(_ page: NSView) {
@@ -378,7 +406,13 @@ final class StageView: NSView {
     func letGo(_ page: NSView) {
         guard parting === page else { return }
         parting = nil
-        if page.superview === self, page !== wanted { page.removeFromSuperview() }
+        if page.superview === self, page !== wanted {
+            if Self.shouldHold(page) {
+                hold(page)
+                return
+            }
+            page.removeFromSuperview()
+        }
         page.alphaValue = 1
     }
 
@@ -487,6 +521,9 @@ final class StageView: NSView {
         super.layout()
         applyCard()
         settle()
+        // The glass under the window leaves the page out only while it
+        // stands still (GlassPanes).
+        GlassPanes.unsettle(window)
     }
 
     /// A key the page didn't use, stopped here. WebKit gives such a key back
@@ -646,7 +683,7 @@ final class StageView: NSView {
                 view.alphaValue = 0
                 continue
             }
-            if Self.onCall(view) {
+            if Self.shouldHold(view) {
                 hold(view)
                 continue
             }
@@ -721,10 +758,10 @@ final class StageView: NSView {
         }
     }
 
-    /// A page on a call, kept: unseen, at the stage's size, and never the
-    /// one the keys go to. Out of the window, a page loses the keys by
-    /// itself; kept in it, a page that had them would go on taking what
-    /// you type in the tab in front.
+    /// A page on a call or in macOS picture in picture, kept: unseen, at the
+    /// stage's size, and never the one the keys go to. Out of the window, a
+    /// page loses the keys by itself; kept in it, a page that had them would
+    /// go on taking what you type in the tab in front.
     private func hold(_ view: NSView) {
         view.alphaValue = 0
         if !(inspecting && subviews.contains(where: Self.isInspector)) { view.frame = bounds }
@@ -732,6 +769,7 @@ final class StageView: NSView {
            responder === view || responder.isDescendant(of: view) {
             window.makeFirstResponder(nil)
         }
+        guard Self.onCall(view) else { return }
         let key = ObjectIdentifier(view)
         guard calls[key]?.web !== view, let web = view as? WKWebView else { return }
         calls[key]?.stop()
@@ -786,11 +824,12 @@ final class StageView: NSView {
             guard let wanted, wanted.superview === self else { return nil }
             return wanted.hitTest(convert(point, from: superview))
         }
-        if let hit, let held = subviews.first(where: { holdsCall($0) && (hit === $0 || hit.isDescendant(of: $0)) }),
+        if let hit, let held = subviews.first(where: { (holdsCall($0) || holdsPictureInPicture($0)) && (hit === $0 || hit.isDescendant(of: $0)) }),
            held !== wanted {
             guard let wanted, wanted.superview === self else { return nil }
             return wanted.hitTest(convert(point, from: superview))
         }
+        if hit === self, wanted == nil, hasHeldPictureInPicture { return nil }
         return hit
     }
 
@@ -1366,16 +1405,32 @@ struct DragStrip: NSViewRepresentable {
         func performDoubleClick(at inside: NSPoint) {
             guard let window else { return }
             // Above or below the tabs is title bar, not empty tab row.
-            if let onDoubleClick, inside.x >= reserved, inside.x <= bounds.width - trailing {
-                onDoubleClick()
-                return
+            let onTabRow = onDoubleClick != nil && inside.x >= reserved && inside.x <= bounds.width - trailing
+            switch DoubleClick.decide(onTabRow: onTabRow, likeTitleBar: Shared.prefs.tabRowDoubleClickLikeTitleBar,
+                                      system: UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick")) {
+            case .newTab: onDoubleClick?()
+            case .zoom: window.zoom(nil)
+            case .minimize: window.miniaturize(nil)
+            case .nothing: break
             }
-            // System Settings › Desktop & Dock: what double-clicking a title
-            // bar should do. Unset means the default, which fills the screen.
-            switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
-            case "Minimize": window.miniaturize(nil)
-            case "None": break
-            default: window.zoom(nil)
+        }
+    }
+
+    /// What a double-click on a strip does.
+    enum DoubleClick: Equatable {
+        case newTab, zoom, minimize, nothing
+
+        /// On empty tab row, a new tab, unless Settings › Tabs › "Double-click
+        /// beside the tabs acts as the title bar" is on (idea 1447); then,
+        /// and anywhere else on the strip, what System Settings › Desktop &
+        /// Dock says for a title bar (`AppleActionOnDoubleClick`). Unset or
+        /// "Maximize" fills the screen.
+        static func decide(onTabRow: Bool, likeTitleBar: Bool, system: String?) -> DoubleClick {
+            if onTabRow && !likeTitleBar { return .newTab }
+            switch system {
+            case "Minimize": return .minimize
+            case "None": return .nothing
+            default: return .zoom
             }
         }
     }

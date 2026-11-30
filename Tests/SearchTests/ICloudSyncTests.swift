@@ -86,6 +86,17 @@ final class ICloudSyncTests: XCTestCase {
         func adopt(bookmarks: [Bookmark]) { marks = bookmarks; adopted.append("bookmarks") }
         func settings() -> SharedSettings { shared }
         func adopt(settings: SharedSettings) { shared = settings; adopted.append("settings") }
+        var spacesOn = true
+        var homeID = Space.firstID
+        func home() -> UUID { homeID }
+        /// As MacSide does with its windows' tabs carried: the old home,
+        /// left with no pins or folders, goes.
+        func take(home space: UUID) {
+            let old = homeID
+            homeID = space
+            adopted.append("home")
+            if pins(old).isEmpty, pinFolders(old).isEmpty { spaceList.removeAll { $0.id == old } }
+        }
     }
 
     private var defaults: UserDefaults!
@@ -665,6 +676,176 @@ final class ICloudSyncTests: XCTestCase {
         XCTAssertNil(mac.pins(first).first?.folder)
     }
 
+    // MARK: - an empty list from another device (#1764)
+
+    /// The iPhone sent Personal's pins as an empty list it didn't mean (a
+    /// session that hadn't loaded, a cache read wrong) and the Mac took it:
+    /// every pin gone. Now the Mac keeps its own and puts them back in
+    /// iCloud, stamped after the empty one even when the iPhone's clock is
+    /// ahead, so every other device takes them back too.
+    func testAnEmptyPinsListFromAnotherDeviceIsNotTakenAndOursGoBackUp() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let ours = [pin("m", "https://mail.example/"), pin("d", "https://docs.example/")]
+        mac.pinList[first] = ours
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        mac.adopted = []
+        let key = "pins.\(first.uuidString)"
+        let emptyAt = Date(timeIntervalSinceNow: 120)
+        sync.arrived(key, data: Data("[]".utf8), at: emptyAt, fields: nil)
+
+        XCTAssertEqual(mac.pins(first), ours, "the pins here stay")
+        XCTAssertEqual(mac.adopted, [], "nothing here changed, so the folder sync has nothing to pass on")
+        XCTAssertEqual(engine.saved, [key], "ours go up again over the empty one")
+        XCTAssertGreaterThan(try XCTUnwrap(sync.ledger.at[key]), emptyAt, "stamped after it, whatever the clocks say")
+        let sent = try JSONDecoder().decode([PinDef].self, from: try XCTUnwrap(sync.outgoing(key)?.data))
+        XCTAssertEqual(sent.map(\.id), ours.map(\.id))
+
+        // Saved over a newer server version: ours is newer, so it goes again.
+        engine.saved = []
+        sync.conflict(key, serverData: Data("[]".utf8), serverAt: emptyAt, fields: nil)
+        XCTAssertEqual(engine.saved, [key])
+        XCTAssertEqual(mac.pins(first), ours)
+
+        // Another device that took the empty list gets ours back.
+        let other = FakeMac(), otherEngine = FakeEngine()
+        let otherSuite = "icloud-tests-\(UUID().uuidString)"
+        let otherDefaults = try XCTUnwrap(UserDefaults(suiteName: otherSuite))
+        defer { otherDefaults.removePersistentDomain(forName: otherSuite) }
+        let otherSync = make(other, otherEngine, defaults: otherDefaults)
+        otherSync.turnOn()
+        await otherSync.join()
+        XCTAssertTrue(otherSync.joined)
+        otherSync.arrived(key, data: Data("[]".utf8), at: emptyAt, fields: nil)
+        XCTAssertEqual(other.pins(first), [])
+        let back = try XCTUnwrap(sync.outgoing(key))
+        otherSync.arrived(key, data: back.data, at: back.at, fields: nil)
+        XCTAssertEqual(other.pins(first).map(\.id), ours.map(\.id))
+    }
+
+    /// A server version the Mac lost a conflict to, empty: refused the same.
+    func testAnEmptyPinsListThatWinsAConflictIsStillRefused() async {
+        let mac = FakeMac(), engine = FakeEngine()
+        mac.pinList[first] = [pin("m", "https://mail.example/")]
+        let sync = await joined(mac, engine)
+        let key = "pins.\(first.uuidString)"
+        mac.pinList[first]?.append(pin("n", "https://notes.example/"))
+        sync.publish()
+        engine.saved = []
+        let serverAt = sync.ledger.at[key]!.addingTimeInterval(5)
+        sync.conflict(key, serverData: Data("[]".utf8), serverAt: serverAt, fields: nil)
+        XCTAssertEqual(mac.pins(first).map(\.letter), ["m", "n"])
+        XCTAssertEqual(engine.saved, [key])
+        XCTAssertGreaterThan(sync.ledger.at[key]!, serverAt)
+    }
+
+    /// Unpinning some still carries; only an empty list is refused.
+    func testUnpinningSomeElsewhereStillCarries() async {
+        let mac = FakeMac(), engine = FakeEngine()
+        let keep = pin("m", "https://mail.example/")
+        mac.pinList[first] = [keep, pin("d", "https://docs.example/"), pin("n", "https://notes.example/")]
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        sync.arrived("pins.\(first.uuidString)", data: json([keep]), at: Date(timeIntervalSinceNow: 5), fields: nil)
+        XCTAssertEqual(mac.pins(first), [keep])
+        XCTAssertEqual(engine.saved, [])
+    }
+
+    /// The known price of the guard: unpinning a space's LAST pins on
+    /// another device (one list going to empty) doesn't carry to this Mac,
+    /// and this Mac's go back up, so they come back there. Removing them on
+    /// this Mac does carry (its own empty list goes up as ever).
+    func testUnpinningEveryPinElsewhereDoesntCarryButHereItDoes() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        mac.pinList[first] = [pin("m", "https://mail.example/")]
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        let key = "pins.\(first.uuidString)"
+        sync.arrived(key, data: Data("[]".utf8), at: Date(timeIntervalSinceNow: 5), fields: nil)
+        XCTAssertEqual(mac.pins(first).count, 1)
+        XCTAssertEqual(engine.saved, [key])
+
+        engine.saved = []
+        mac.pinList[first] = []
+        sync.publish()
+        XCTAssertEqual(engine.saved, [key], "this Mac's own unpin-all goes up")
+        XCTAssertEqual(text(sync.outgoing(key)?.data), "[]")
+    }
+
+    /// Nothing here to keep: an empty list is just taken (no record sent).
+    func testAnEmptyListOverNoPinsIsTakenQuietly() async {
+        let mac = FakeMac(), engine = FakeEngine()
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        sync.arrived("pins.\(first.uuidString)", data: Data("[]".utf8), at: Date(timeIntervalSinceNow: 5), fields: nil)
+        XCTAssertEqual(engine.saved, [])
+        XCTAssertEqual(mac.pins(first), [])
+    }
+
+    /// Joining over an empty list in iCloud: ours stay and go up.
+    func testJoiningOverAnEmptyListKeepsOurs() async {
+        let mac = FakeMac(), engine = FakeEngine()
+        let ours = [pin("m", "https://mail.example/")]
+        mac.pinList[first] = ours
+        engine.cloud = [("pins.\(first.uuidString)", Data("[]".utf8), Date(timeIntervalSinceNow: -5))]
+        _ = await joined(mac, engine)
+        XCTAssertEqual(mac.pins(first), ours)
+        XCTAssertTrue(engine.saved.contains("pins.\(first.uuidString)"))
+    }
+
+    /// The same for the other lists: no spaces at all (never a choice:
+    /// there is always one) and no bookmarks.
+    func testAnEmptySpacesOrBookmarksListIsNotTakenEither() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let work = Space(id: UUID(), name: "Work", colour: 1)
+        mac.spaceList = [Space.first(), work]
+        mac.marks = [Bookmark.site("Mine", URL(string: "https://mine.example/")!)]
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        mac.adopted = []
+        let later = Date(timeIntervalSinceNow: 60)
+        sync.arrived("spaces", data: Data("[]".utf8), at: later, fields: nil)
+        sync.arrived("bookmarks", data: Data("[]".utf8), at: later, fields: nil)
+        XCTAssertEqual(mac.spaceList.map(\.id), [Space.firstID, work.id])
+        XCTAssertFalse(mac.removedSpaces)
+        XCTAssertEqual(mac.marks.map(\.title), ["Mine"])
+        XCTAssertEqual(mac.adopted, [])
+        XCTAssertEqual(Set(engine.saved), ["spaces", "bookmarks"])
+        XCTAssertGreaterThan(try XCTUnwrap(sync.ledger.at["spaces"]), later)
+        XCTAssertGreaterThan(try XCTUnwrap(sync.ledger.at["bookmarks"]), later)
+        // Deleting one bookmark of two elsewhere still carries.
+        mac.marks.append(Bookmark.site("Two", URL(string: "https://two.example/")!))
+        sync.publish()
+        sync.arrived("bookmarks", data: json([mac.marks[1]]), at: Date(timeIntervalSinceNow: 120), fields: nil)
+        XCTAssertEqual(mac.marks.map(\.title), ["Two"])
+    }
+
+    /// Idea 1458: a spaces list that has lost several of this Mac's spaces
+    /// at once (a new install's, or one written from a spaces.json that
+    /// didn't read) is refused: taken, each would be deleted here with its
+    /// tabs, pins and folders. Ours stay and go back up.
+    func testASpacesListMissingSeveralOfOursIsNotTaken() async throws {
+        let mac = FakeMac(), engine = FakeEngine()
+        let work = Space(id: UUID(), name: "Work", colour: 1), play = Space(id: UUID(), name: "Play", colour: 2)
+        let study = Space(id: UUID(), name: "Study", colour: 3)
+        mac.spaceList = [Space.first(), work, play, study]
+        let sync = await joined(mac, engine)
+        engine.saved = []
+        mac.adopted = []
+        let later = Date(timeIntervalSinceNow: 60)
+        sync.arrived("spaces", data: json([ICloudMerge.forCloud(Space.first())]), at: later, fields: nil)
+        XCTAssertEqual(mac.spaceList.map(\.id), [Space.firstID, work.id, play.id, study.id])
+        XCTAssertEqual(mac.adopted, [])
+        XCTAssertEqual(engine.saved, ["spaces"])
+        XCTAssertGreaterThan(try XCTUnwrap(sync.ledger.at["spaces"]), later)
+        // One deleted elsewhere still carries, and a new one comes in.
+        let fresh = Space(id: UUID(), name: "New", colour: 4)
+        sync.arrived("spaces", data: json([Space.first(), work, play, fresh].map(ICloudMerge.forCloud)),
+                     at: Date(timeIntervalSinceNow: 120), fields: nil)
+        XCTAssertEqual(mac.spaceList.map(\.id), [Space.firstID, work.id, play.id, fresh.id])
+        XCTAssertTrue(mac.removedSpaces)
+    }
+
     func testAConflictKeepsTheNewer() async {
         let mac = FakeMac(), engine = FakeEngine()
         let sync = await joined(mac, engine)
@@ -811,6 +992,219 @@ final class ICloudSyncTests: XCTestCase {
         XCTAssertTrue(sync.others.isEmpty)
         XCTAssertFalse(sync.joined)
         XCTAssertTrue(sync.ledger.values.isEmpty)
+    }
+
+    // MARK: - spaces off on both Macs, homes that differ (idea 1457)
+
+    /// The Mac mini: spaces imported (the first space replaced by the
+    /// imported home, as Browser.takeArc does), then spaces turned off. Its
+    /// home shows three squares and six pin folders, each with a row in it.
+    private func importedMini() -> (mac: FakeMac, home: Space, other: Space, folders: [PinFolder], pins: [PinDef]) {
+        let mini = FakeMac()
+        let home = Space(id: UUID(), name: "Perso", colour: 1, icon: "house", sharesSignIns: true)
+        let other = Space(id: UUID(), name: "Work", colour: 2, icon: "briefcase", sharesSignIns: true)
+        mini.spaceList = [home, other]
+        mini.homeID = home.id
+        mini.spacesOn = false
+        let folders = (1...6).map { PinFolder(id: UUID(), name: "Folder \($0)") }
+        let squares = [pin("I", "https://instagram.com/"), pin("G", "https://mail.google.com/"), pin("C", "https://calendar.google.com/")]
+        let rows = folders.enumerated().map { n, folder -> PinDef in
+            var def = row("r\(n)", in: folder.id)
+            def.home = "https://site\(n).example/"
+            return def
+        }
+        mini.folderList[home.id] = folders
+        mini.pinList[home.id] = squares + rows
+        mini.pinList[other.id] = [pin("W", "https://work.example/")]
+        return (mini, home, other, folders, squares + rows)
+    }
+
+    /// The second Mac joins from what the first sent.
+    private func join(_ b: FakeMac, _ eb: FakeEngine, from sa: ICloudSync, _ ea: FakeEngine) async -> ICloudSync {
+        let other = "\(suite!)-b"
+        addTeardownBlock { UserDefaults().removePersistentDomain(forName: other) }
+        let sb = make(b, eb, defaults: UserDefaults(suiteName: other))
+        sb.turnOn()
+        for key in Array(NSOrderedSet(array: ea.saved)) as! [String] {
+            if let out = sa.outgoing(key) { eb.cloud.append((key, out.data, out.at)) }
+        }
+        ea.saved = []
+        await sb.join()
+        XCTAssertTrue(sb.joined)
+        return sb
+    }
+
+    func testWithSpacesOffANewMacShowsTheHomeTheOtherMacShows() async throws {
+        let m = importedMini(), ea = FakeEngine()
+        let sa = await joined(m.mac, ea)
+        XCTAssertTrue(ea.saved.contains("pins.\(m.home.id.uuidString)"))
+        XCTAssertTrue(ea.saved.contains(ICloudMerge.foldersKey(m.home.id)))
+
+        // The new MacBook Air: spaces off, its first space, nothing pinned.
+        let air = FakeMac(), eb = FakeEngine()
+        air.spacesOn = false
+        let sb = await join(air, eb, from: sa, ea)
+
+        // What a window shows with spaces off there: the home's pins.
+        XCTAssertEqual(air.home(), m.home.id, "the home the Mini shows, and the iPhone (first in spaces)")
+        XCTAssertEqual(air.pins(air.home()), m.pins, "the squares and the rows, in order")
+        XCTAssertEqual(air.pinFolders(air.home()).map(\.name), m.folders.map(\.name), "the six folders")
+        XCTAssertEqual(air.pins(air.home()).compactMap(\.folder), m.folders.map(\.id), "each row in its folder")
+        XCTAssertFalse(air.spaceList.contains { $0.isFirst }, "the empty first space went, as an import leaves it")
+
+        // What goes up from the Air: the spaces without it, and no empty
+        // pins over the Mini's.
+        let sent = try XCTUnwrap(sb.outgoing("spaces")).data
+        XCTAssertEqual(try JSONDecoder().decode([Space].self, from: sent).map(\.id), [m.home.id, m.other.id])
+        XCTAssertNil(sb.outgoing("pins.\(Space.firstID.uuidString)"))
+        try await relay(sb, eb, to: ea)
+        XCTAssertEqual(m.mac.homeID, m.home.id)
+        XCTAssertEqual(m.mac.spaceList.map(\.id), [m.home.id, m.other.id], "the Mini gets no first space back")
+        XCTAssertEqual(m.mac.pins(m.home.id), m.pins)
+
+        // From then on one list: a pin added on the Air is on the Mini.
+        air.pinList[m.home.id]?.append(pin("N", "https://news.example/"))
+        sb.publish()
+        try await relay(sb, eb, to: ea)
+        XCTAssertEqual(m.mac.pins(m.home.id).last?.home, "https://news.example/")
+    }
+
+    /// A Mac that joined before this fix, spaces on then or not: the next
+    /// look with spaces off puts it right.
+    func testAMacThatJoinedBeforeTakesTheHomeOnItsNextLook() async throws {
+        let m = importedMini(), ea = FakeEngine()
+        let sa = await joined(m.mac, ea)
+        let air = FakeMac(), eb = FakeEngine()
+        air.spacesOn = true
+        let sb = await join(air, eb, from: sa, ea)
+        XCTAssertEqual(air.home(), Space.firstID, "spaces on: every space shows, nothing to settle")
+        XCTAssertEqual(air.spaceList.map(\.id), [m.home.id, m.other.id, Space.firstID], "as a join before the fix left it")
+        try await relay(sb, eb, to: ea)
+        XCTAssertEqual(m.mac.spaceList.map(\.id), [m.home.id, m.other.id, Space.firstID])
+
+        air.spacesOn = false
+        sb.publish()
+        XCTAssertEqual(air.home(), m.home.id)
+        XCTAssertEqual(air.pins(air.home()), m.pins)
+        XCTAssertEqual(air.pinFolders(air.home()).map(\.name), m.folders.map(\.name))
+        try await relay(sb, eb, to: ea)
+        XCTAssertEqual(m.mac.spaceList.map(\.id), [m.home.id, m.other.id], "the empty first space leaves the Mini too")
+        XCTAssertEqual(m.mac.homeID, m.home.id)
+
+        // Once: nothing more moves.
+        air.adopted = []
+        sb.publish()
+        XCTAssertFalse(air.adopted.contains("home"))
+    }
+
+    func testAHomeIsOnlyTakenOverAnEmptyFirstSpaceSignedInAlike() {
+        let top = Space(id: UUID(), name: "Perso", colour: 1, sharesSignIns: true)
+        let first = Space.first()
+        let holding: Set<UUID> = [top.id]
+        func take(here: UUID = Space.firstID, cloud: [Space]? = nil, local: [Space]? = nil, holds: Set<UUID> = holding) -> UUID? {
+            ICloudMerge.home(here: here, cloud: cloud ?? [top, first], local: local ?? [top, first], holds: { holds.contains($0) })
+        }
+        XCTAssertEqual(take(), top.id)
+        XCTAssertNil(take(here: top.id), "a home that isn't the first space is the person's choice")
+        XCTAssertNil(take(holds: [top.id, Space.firstID]), "a first space with pins of its own stays the home")
+        XCTAssertNil(take(holds: []), "nothing to gain from an empty space")
+        XCTAssertEqual(take(cloud: [first, top]), top.id,
+                       "iCloud's first is this Mac's own empty home (it turned on first): passed over (1457, reopened)")
+        XCTAssertNil(take(cloud: [first]), "iCloud's only space is this home already")
+        XCTAssertNil(take(cloud: []))
+        var own = top
+        own.sharesSignIns = false
+        XCTAssertNil(take(local: [own, first]), "a space with sign-ins of its own would open signed out")
+        own.sharesSignIns = nil
+        XCTAssertNil(take(local: [own, first]))
+        XCTAssertNil(take(local: [first]), "not a space this Mac has")
+    }
+
+    func testWithSpacesOnTheHomeStays() async throws {
+        // Every space shows: the home moves nowhere.
+        let m = importedMini(), ea = FakeEngine()
+        let sa = await joined(m.mac, ea)
+        let air = FakeMac(), eb = FakeEngine()
+        air.spacesOn = true
+        let sb = await join(air, eb, from: sa, ea)
+        sb.publish()
+        XCTAssertEqual(air.home(), Space.firstID)
+        XCTAssertEqual(air.pins(m.home.id), m.pins, "the pins are in their space")
+    }
+
+    func testAHomeWithPinsOfItsOwnStays() async throws {
+        // Spaces off, pins of its own in its home: joining merges into
+        // spaces as always, and the home is the one it had.
+        let m = importedMini(), ea = FakeEngine()
+        let sa = await joined(m.mac, ea)
+        let air = FakeMac(), eb = FakeEngine()
+        air.spacesOn = false
+        air.pinList[Space.firstID] = [pin("o", "https://own.example/")]
+        _ = await join(air, eb, from: sa, ea)
+        XCTAssertEqual(air.home(), Space.firstID)
+        XCTAssertEqual(air.pins(Space.firstID).map(\.letter), ["o"])
+        XCTAssertTrue(air.spaceList.contains { $0.isFirst })
+    }
+
+    /// Idea 1457, reopened: Sync with iCloud off on both Macs, Search's data
+    /// deleted, then on again, the MacBook first. iCloud is empty when it
+    /// joins, so its own empty first space goes up as `spaces`; the Mini,
+    /// joining after, adds its spaces after that one. The first in `spaces`
+    /// is then the MacBook's own home, and taking "iCloud's first" moved
+    /// nothing: its window, spaces off, showed an empty first space while
+    /// the Mini's squares and folders sat in a space it never shows.
+    func testAfterDeletingTheDataAMacTurnedOnFirstStillGetsTheHomeTheOtherShows() async throws {
+        // The MacBook: spaces off, nothing pinned, on first over an empty iCloud.
+        let air = FakeMac(), eb = FakeEngine()
+        air.spacesOn = false
+        let sb = await joined(air, eb)
+        XCTAssertEqual(try JSONDecoder().decode([Space].self, from: XCTUnwrap(sb.outgoing("spaces")).data).map(\.id),
+                       [Space.firstID])
+
+        // The Mini, on second: it joins over the MacBook's records.
+        let m = importedMini(), ea = FakeEngine()
+        let sa = await join(m.mac, ea, from: sb, eb)
+        XCTAssertEqual(m.mac.homeID, m.home.id, "the Mini's home is its own")
+        let cloud = try JSONDecoder().decode([Space].self, from: XCTUnwrap(sa.outgoing("spaces")).data)
+        XCTAssertEqual(cloud.map(\.id), [Space.firstID, m.home.id, m.other.id], "the MacBook's empty first space leads")
+
+        // The MacBook's next fetch and look.
+        try await relay(sa, ea, to: eb)
+        XCTAssertEqual(air.pins(m.home.id), m.pins, "the Mini's pins are on the MacBook, in their space")
+        sb.publish()
+        XCTAssertEqual(air.home(), m.home.id, "the home the Mini shows")
+        XCTAssertEqual(air.pins(air.home()), m.pins, "the squares and the rows")
+        XCTAssertEqual(air.pinFolders(air.home()).map(\.name), m.folders.map(\.name), "the six folders")
+        XCTAssertFalse(air.spaceList.contains { $0.isFirst }, "its empty first space went")
+
+        // Back on the Mini: the empty first space leaves `spaces`, so the
+        // iPhone shows the Mini's home too, and the Mini's home stays.
+        try await relay(sb, eb, to: ea)
+        XCTAssertEqual(m.mac.homeID, m.home.id)
+        XCTAssertEqual(m.mac.spaceList.map(\.id), [m.home.id, m.other.id])
+        XCTAssertEqual(m.mac.pins(m.home.id), m.pins, "nothing of the Mini's lost")
+    }
+
+    func testAHomeSkipsSpacesThatHoldNothingHere() {
+        let empty = Space(id: UUID(), name: "Empty", colour: 3, sharesSignIns: true)
+        let full = Space(id: UUID(), name: "Perso", colour: 1, sharesSignIns: true)
+        let later = Space(id: UUID(), name: "Work", colour: 2, sharesSignIns: true)
+        let first = Space.first()
+        let local = [first, empty, full, later]
+        func take(_ cloud: [Space], holds: Set<UUID>) -> UUID? {
+            ICloudMerge.home(here: Space.firstID, cloud: cloud, local: local, holds: { holds.contains($0) })
+        }
+        XCTAssertEqual(take([first, full, later], holds: [full.id, later.id]), full.id,
+                       "this Mac's own empty first space at the top is passed over")
+        XCTAssertEqual(take([empty, full, later], holds: [full.id, later.id]), full.id,
+                       "so is any space with nothing pinned or foldered here")
+        XCTAssertEqual(take([later, full], holds: [full.id, later.id]), later.id, "otherwise iCloud's order")
+        XCTAssertNil(take([first, empty], holds: []), "nothing to gain")
+        var own = full
+        own.sharesSignIns = false
+        XCTAssertEqual(ICloudMerge.home(here: Space.firstID, cloud: [first, full, later], local: [first, own, later],
+                                        holds: { $0 != Space.firstID }), later.id,
+                       "a space with sign-ins of its own is passed over, not a stop")
     }
 
     // MARK: - pin folders, between two Macs (idea 903)

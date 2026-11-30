@@ -194,9 +194,11 @@ enum SiteCardPanel {
     private static var follower: Timer?
     private static func keepUnder(_ browser: Browser) {
         follower?.invalidate()
-        follower = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak browser] _ in
+        follower = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak browser] timer in
             MainActor.assumeIsolated {
-                guard let browser, let panel, let field = field(in: browser), let spot = spot(of: field) else { return }
+                // With the browser or the card gone there is nothing left to follow.
+                guard let browser, panel != nil else { return timer.invalidate() }
+                guard let panel, let field = field(in: browser), let spot = spot(of: field) else { return }
                 let (origin, _) = placement(panel.frame.size, under: spot, on: field.window?.screen)
                 if panel.frame.origin != origin { panel.setFrameOrigin(origin) }
             }
@@ -406,6 +408,7 @@ struct SiteCard: View {
                 Row(safety.title, submenu: true) { deeper = true }
             }
             Row(BrowserLocalization.text("Copy Address"), keys: ShortcutStore.shared.key(for: "tabs.copyAddress")?.display ?? "") { after { browser.copyAddress() } }
+            Row("Share…", keys: ShortcutStore.shared.key(for: "file.share")?.display ?? "") { after { browser.share(tab, atPointer: true) } }
             Separator()
             Row(BrowserLocalization.text("Print…"), keys: ShortcutStore.shared.key(for: "file.print")?.display ?? "") { after { browser.printPage() } }
             zoom
@@ -623,7 +626,8 @@ struct SiteCard: View {
             .frame(height: MenuMetrics.row)
             .help(BrowserLocalization.text("Turn off here if the site breaks; the page reloads"))
             .onChange(of: on) { _, value in
-                Shield.shared.pause(host, !value)
+                if value { Shield.shared.resumeBlocking(on: host) }
+                else { Shield.shared.pause(host, true) }
                 reload()
             }
         }
