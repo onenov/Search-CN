@@ -2351,7 +2351,7 @@
 "Turn on iCloud for Search in System Settings › Apple Account › iCloud" = "请前往“系统设置 › Apple 账户 › iCloud”，为 Search 开启 iCloud";
 "Your Apple Account needs attention in System Settings" = "请前往“系统设置”查看 Apple 账户提示";
 "Couldn't reach iCloud. Trying again." = "暂时无法连接 iCloud，正在重试。";
-"Syncs the %1$@ profile · Switch to %1$@ to sync" = "当前仅同步“%1$@”个人资料。切换到该资料即可同步。";
+"Syncs the %1$@ profile · Switch to %1$@ to sync" = "当前仅同步“%1$@”个人资料。请切换到“%1$@”以启用同步。";
 "Syncs the %1$@ profile" = "正在同步“%1$@”个人资料";
 "Search is up to date" = "Search 已是最新版本";
 "Don't show this after updates" = "更新后不再显示";
