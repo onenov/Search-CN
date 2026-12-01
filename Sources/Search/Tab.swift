@@ -460,6 +460,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
 
     func didCommit() {
         documentGeneration &+= 1
+        lastHeard = nil
         built?.draftFrames.removeAll()
         popupGesture.clear()
         // A woken page has its sessionStorage and its place back; later
@@ -746,6 +747,10 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     /// True while something on the page is making noise, so the row can say
     /// which tab it is coming from.
     @Published var noisy = false
+    /// When this page's sound last stopped, or last started: a player left
+    /// paused in the middle of a track waits longer to sleep (#1906, see
+    /// Browser.leftLongEnough). Dropped with the document.
+    var lastHeard: Date?
     /// A video of the page's own document is playing, as the page last
     /// said (see MediaKeys.watch). Sound or none: a muted one counts.
     var playingVideo = false
@@ -2535,6 +2540,7 @@ final class Tab: ObservableObject, Identifiable, HandsKeysBack {
     private func heard(_ on: Bool) {
         let was = noisy
         noisy = on
+        if on || was { lastHeard = Date() }
         // Playing again, from the player or from the page: nothing paused,
         // and nothing left suspended.
         if on {
@@ -3047,6 +3053,9 @@ final class PageView: WKWebView {
     required init?(coder: NSCoder) { nil }
 
     var draftFrames: [WKFrameInfo] = []
+
+    /// In the room off every screen (PageRoom), and seen there.
+    private var inRoom = false
 
     /// True while a video in this view is out in macOS's picture in picture
     /// (or entering it), so StageView keeps the view in its window unseen.
@@ -3658,6 +3667,16 @@ final class PageView: WKWebView {
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         gateTrackingAreas()
+        // In the room off every screen (PageRoom), an agent's or a script's
+        // page counts as seen: WebKit took that window for covered, so the
+        // page said `hidden`, stopped its animation frames and left a UI
+        // that fades in invisible to read and outline (#1910). Out of it,
+        // as any page again.
+        let roomed = window != nil && window === PageRoom.shared.window
+        if roomed != inRoom {
+            inRoom = roomed
+            PageRoom.seen(self, always: roomed)
+        }
         // In sight now: a load waiting its turn starts (LoadTurns), and so
         // does a try at a site that couldn't be found (DNSRetry).
         if LoadTurns.inSight(self) {

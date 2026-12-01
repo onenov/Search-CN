@@ -106,6 +106,17 @@ final class Bench {
         hoverRows[id] = hover
         hoverRowsShown[id, default: 0] += 1
     }
+    /// Each tab across the top's own answer to the pointer, as `hoverRows`
+    /// is the column's (TabBarCrossTests). Test runs only.
+    static var hoverPills: [Tab.ID: (Bool) -> Void] = [:]
+    static func pillAppeared(_ id: Tab.ID, hover: @escaping (Bool) -> Void) {
+        guard counting else { return }
+        hoverPills[id] = hover
+    }
+    static func pillDisappeared(_ id: Tab.ID) {
+        guard counting else { return }
+        hoverPills[id] = nil
+    }
     static func rowDisappeared(_ id: Tab.ID) {
         guard counting else { return }
         hoverRowsShown[id, default: 1] -= 1
@@ -6564,6 +6575,16 @@ final class Bench {
             if let on = request["hidden"] as? Bool { browser.reviewing = on }
             // Hide Elements, on or off, as ⇧⌘H turns it (Browser.toggleHiding).
             if let on = request["hiding"] as? Bool, on != browser.veiling { browser.toggleHiding() }
+            // Hidden on This Site's rows, as the pointer and the buttons use
+            // them: resting on a row (and leaving), Restore, Restore all.
+            if let selector = request["hiddenPeek"] as? String, let veil = browser.hereVeils.first(where: { $0.selector == selector }) {
+                browser.peek(veil)
+            }
+            if request["hiddenLeave"] as? Bool == true { browser.stopPeeking() }
+            if let selector = request["hiddenRestore"] as? String, let veil = browser.hereVeils.first(where: { $0.selector == selector }) {
+                browser.restore(veil)
+            }
+            if request["hiddenRestoreAll"] as? Bool == true { browser.restoreAll() }
             if let look = (request["look"] as? String).flatMap(Look.init) { browser.prefs.look = look }
             if let side = request["side"] as? String {
                 guard let position = SidebarPosition(rawValue: side) else {
