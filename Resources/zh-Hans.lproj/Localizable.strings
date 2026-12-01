@@ -2359,3 +2359,12 @@
 "New: addresses like umbrel.local now open." = "现在可以打开 umbrel.local 这样的本地地址。";
 "See what changed" = "查看更新内容";
 "See what changed, in Settings" = "在设置中查看更新内容";
+"A bookmarks file (.html), as File › Export Bookmarks… saves one: its bookmarks take the place of the ones here." = "选择通过“文件 › 导出书签…”保存的 HTML 文件，其中的书签将替换现有书签。";
+"Cleared the last hour" = "已清除最近一小时的历史记录";
+"Cleared today and yesterday" = "已清除今天和昨天的历史记录";
+"Cleared today's history" = "已清除今天的历史记录";
+"Export Bookmarks…" = "导出书签…";
+"Pages visited in the last hour, and their earlier visits" = "最近一小时内访问过的页面及其更早的访问记录";
+"Pages visited today and yesterday, and their earlier visits" = "今天和昨天访问过的页面及其更早的访问记录";
+"Pages visited today, and their earlier visits" = "今天访问过的页面及其更早的访问记录";
+"Replace" = "替换";

@@ -24,7 +24,8 @@ enum ColumnMenu {
             menu.addItem(item)
         }
         add(BrowserLocalization.text("New Tab")) { [weak browser] in browser?.launch() }
-        if browser.prefs.showsPinFolders, !browser.websitePopup {
+        // Pins are a regular window's: the private window keeps none.
+        if browser.prefs.showsPinFolders, browser.regularWindow {
             add(BrowserLocalization.text("New Folder")) { [weak browser] in _ = browser?.newPinFolder() }
             add(BrowserLocalization.text("New Live Folder…")) { [weak browser] in
                 guard let browser else { return }
