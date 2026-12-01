@@ -458,7 +458,11 @@ echo "built: $APP as $SHOWN ($VERSION, $ARCH, build $BUILD)"
 # contain its offline ticket. Create the final archives only after stapling.
 notarize_file() {
   local result
-  result="$(xcrun notarytool submit "$1" --keychain-profile "${SEARCH_NOTARY_PROFILE:-search}" --wait --output-format json)" || { echo "$result" >&2; return 1; }
+  local args=(submit "$1" --keychain-profile "${SEARCH_NOTARY_PROFILE:-search}" --wait --output-format json)
+  if ! result="$(xcrun notarytool "${args[@]}")"; then
+    echo "Retrying notarization of $(basename "$1") without S3 acceleration" >&2
+    result="$(xcrun notarytool "${args[@]}" --no-s3-acceleration)" || return 1
+  fi
   echo "$result"
   [ "$(printf '%s' "$result" | plutil -extract status raw -o - -)" = Accepted ]
 }
