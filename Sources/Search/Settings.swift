@@ -818,17 +818,18 @@ struct SettingsPanel: View {
     private func lines(of row: SettingsItem) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(SettingsIndex.lines(of: row.id).filter(shown)) { line in
+                let title = BrowserLocalization.text(self.title(of: line))
                 if line.kind == .wide {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(shortcuts.relabel(title(of: line))).font(.system(size: 12)).foregroundStyle(Palette.ink)
+                        Text(shortcuts.relabel(title)).font(.system(size: 12)).foregroundStyle(Palette.ink)
                         pageControl(line)
                     }
                 } else {
                     HStack(spacing: 10) {
-                        Text(line.id == "spaces.commandNumbers" ? title(of: line) : shortcuts.relabel(title(of: line)))
+                        Text(line.id == "spaces.commandNumbers" ? title : shortcuts.relabel(title))
                             .font(.system(size: 12))
                             .foregroundStyle(Palette.ink)
-                            .help(line.detail)
+                            .help(BrowserLocalization.text(line.detail))
                         Spacer(minLength: 8)
                         pageControl(line)
                     }

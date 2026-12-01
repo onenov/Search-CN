@@ -1139,7 +1139,7 @@
 "Mute a tab, share a page, copy a link as Markdown, the mouse's back and forward buttons, and spaces in the bar across the top." = "将标签页设为静音状态、分享页面内容、将链接复制为 Markdown 格式，都可以通过鼠标的前后键来实现，而顶栏中的空格键也同样具有这些功能。";
 "Muted" = "静音状态";
 "Name" = "名称";
-"Narrow to icons" = "缩小到图标显示";
+"Narrow to icons" = "收窄时仅显示图标";
 "Need macOS 15.4 or later — the version whose WebKit can run them." = "需要使用 macOS 15.4 或更高版本——即那些安装了能够支持这些应用程序的 WebKit 版本的操作系统。";
 "Needs a build of Search signed for iCloud" = "此功能需要具有 iCloud 签名权限的 Search 版本";
 "Needs an Apple entitlement this build doesn't have" = "这个版本需要 Apple 授权，但当前并不具备该授权";
@@ -2534,3 +2534,8 @@
 "⌘W closes the tab under the address field" = "⌘W 关闭地址输入框下方的标签页";
 "⌘W closing the window with its last page, tab keys leaving out pinned tabs, a tab dropped onto another to split them, each off until you turn it on." = "可设置用 ⌘W 关闭最后一个页面时一并关闭窗口、切换标签页时跳过固定项，或拖动标签页叠到另一页上以分屏。这些选项默认关闭。";
 "⌘W on the only page closes the window instead of leaving an empty tab" = "只剩一个页面时，按 ⌘W 会关闭窗口";
+"Only with the bookmarks bar shown" = "需要先显示书签栏";
+"Only with Roomier tabs on and titles in the column" = "需要开启宽松标签页布局，并在侧栏中显示标签页标题";
+"Only with the address in the column" = "需要将地址栏放在侧栏中";
+"Only with Drop a tab onto another to split them on" = "需要先开启“将标签页拖到另一个标签页上以分屏”";
+"Only with Pinned rows on" = "需要先开启按行显示固定标签页";
