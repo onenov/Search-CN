@@ -454,6 +454,23 @@ fi
 echo "built: $APP as $SHOWN ($VERSION, $ARCH, build $BUILD)"
 [ "$STEP" = "app" ] && exit 0
 
+# Notarize the signed app first so both the updater ZIP and the installer
+# contain its offline ticket. Create the final archives only after stapling.
+notarize_file() {
+  local result
+  result="$(xcrun notarytool submit "$1" --keychain-profile "${SEARCH_NOTARY_PROFILE:-search}" --wait --output-format json)" || { echo "$result" >&2; return 1; }
+  echo "$result"
+  [ "$(printf '%s' "$result" | plutil -extract status raw -o - -)" = Accepted ]
+}
+if [ "$STEP" = ship ]; then
+  [ -n "$IDENTITY" ] && [ "$IDENTITY" != "-" ] || { echo "can't ship without a Developer ID certificate" >&2; exit 1; }
+  NOTARY_ZIP="$OUT/Search-notary.zip"
+  ditto -c -k --keepParent "$APP" "$NOTARY_ZIP"
+  notarize_file "$NOTARY_ZIP"
+  xcrun stapler staple "$APP"
+  rm -f "$NOTARY_ZIP"
+fi
+
 # The disk image: the app beside a shortcut to Applications, on a white
 # window with an arrow between them — drawn by Installer/background.swift and
 # laid out by Installer/dmg.py through dmgbuild, which writes the Finder's
@@ -586,13 +603,10 @@ JSON
 }
 if [ "$STEP" = "dmg" ]; then write_appcast; exit 0; fi
 
-# Notarisation: Apple looks both over. The ticket is stapled to the image,
-# so it opens on a Mac that has never seen this app and is offline; the ZIP
-# is fetched by an app that already trusts it, and is left as hashed.
-[ -z "$IDENTITY" ] && { echo "can't ship without a Developer ID certificate" >&2; exit 1; }
+# The final DMG and optional developer tools each need their own approval.
 for PACKAGE in "${DEVTOOLS_PACKAGES[@]}"; do build_devtools "$PACKAGE"; done
-for FILE in "$DMG" "$ZIP" "$OUT"/devtools/*.zip; do
-  xcrun notarytool submit "$FILE" --keychain-profile "${SEARCH_NOTARY_PROFILE:-search}" --wait
+for FILE in "$DMG" "$OUT"/devtools/*.zip; do
+  notarize_file "$FILE"
 done
 xcrun stapler staple "$DMG"
 write_appcast
