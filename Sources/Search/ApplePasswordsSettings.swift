@@ -46,7 +46,7 @@ struct ApplePasswordsCard: View {
                 Line(apple.trouble ?? BrowserLocalization.text("Not connected"), BrowserLocalization.text("macOS stops Apple's helper the moment Search starts it. The iCloud Passwords extension needs that helper too.")) { EmptyView() }
             } else {
                 Line(ApplePasswords.title(state: apple.state, trouble: apple.trouble, connecting: apple.connecting),
-                     BrowserLocalization.text("Your Mac shows a code, and you type it here. Once per launch of Search, and only when you first want an account: under a sign-in box, Connect Apple Passwords… asks for it there.")) {
+                     "Your Mac shows a code, and you type it here. \(prefs.appleStaysConnected ? "Once, and again after a restart of your Mac" : "Once per launch of Search"), and only when you first want an account: under a sign-in box, Connect Apple Passwords… asks for it there.") {
                     Pill(BrowserLocalization.text("Connect…")) { Task { await apple.connect() } }
                         .disabled(apple.state == .starting)
                 }
@@ -75,7 +75,7 @@ struct ApplePasswordsCard: View {
                 }
             }
         case .paired:
-            Line(BrowserLocalization.text("Connected"), BrowserLocalization.text("Until Search quits. Accounts show under sign-in boxes, marked Apple Passwords; macOS may ask for Touch ID before one is filled.")) {
+            Line(BrowserLocalization.text("Connected"), BrowserLocalization.format("%1$@. Accounts show under sign-in boxes, marked Apple Passwords; macOS may ask for Touch ID before one is filled.", BrowserLocalization.text(apple.kept && prefs.appleStaysConnected ? "Until you disconnect or restart your Mac" : "Until Search quits"))) {
                 Pill(BrowserLocalization.text("Disconnect")) { apple.disconnect() }
             }
         }

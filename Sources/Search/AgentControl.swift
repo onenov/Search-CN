@@ -508,12 +508,12 @@ final class AgentSession: ObservableObject, Identifiable {
 @MainActor
 final class AgentControl: ObservableObject {
     static let shared = AgentControl()
-    static let log = Logger(subsystem: "com.officecommun.search", category: "Agent")
+    nonisolated static let log = Logger(subsystem: "com.officecommun.search", category: "Agent")
 
     /// In a folder of its own beside the session file, 0700 and this
     /// user's: a test world's is its own.
-    static var folder: URL { Store.file("Agent") }
-    static var socket: URL { folder.appendingPathComponent("agent.sock") }
+    nonisolated static var folder: URL { Store.file("Agent") }
+    nonisolated static var socket: URL { folder.appendingPathComponent("agent.sock") }
     /// Past this much unsent, a client isn't reading, and is let go.
     static let most = 64 << 20
     /// After Don't Allow or Stop, no new question for this long.
@@ -556,7 +556,8 @@ final class AgentControl: ObservableObject {
     /// process's umask is left alone; the folder is what keeps others out
     /// between the socket being made and its mode set, and the mode is set
     /// on the socket itself, never through a link.
-    static func listen() -> Int32? {
+    /// Also the Apple Passwords keeper's (AppleKeeper.swift), in its own folder.
+    nonisolated static func listen(folder: URL = AgentControl.folder, socket: URL = AgentControl.socket) -> Int32? {
         let dir = folder.path, name = socket.lastPathComponent, path = socket.path
         try? FileManager.default.createDirectory(at: folder.deletingLastPathComponent(), withIntermediateDirectories: true)
         if mkdir(dir, 0o700) != 0, errno != EEXIST { return nil }
@@ -1714,11 +1715,27 @@ final class AgentControl: ObservableObject {
             // are looking at never takes it from you.
             touch("focus", text) { focused in
                 let web = tab.web
-                if web.window === PageRoom.shared.window { web.window?.makeFirstResponder(web) }
-                guard self.live(session) else { return answer(AgentRefusal(code: "stopped", message: "Stopped in Search").said) }
+                let tookRoom = web.window === PageRoom.shared.window
+                if tookRoom { web.window?.makeFirstResponder(web) }
+                guard self.live(session) else {
+                    if tookRoom {
+                        SecureInput.resign(web)
+                        SecureInput.scheduleRelease()
+                    }
+                    return answer(AgentRefusal(code: "stopped", message: "Stopped in Search").said)
+                }
                 PageHands.type(text, into: web)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                    touch("verify", focused["want"] as? String) { finish($0) }
+                    // Checked first, let go after: taking the keys away blurs
+                    // the field, and a page's blur handler could change what
+                    // the check reads.
+                    touch("verify", focused["want"] as? String) { verified in
+                        if tookRoom {
+                            SecureInput.resign(web)
+                            SecureInput.scheduleRelease()
+                        }
+                        finish(verified)
+                    }
                 }
             }
         } else {
