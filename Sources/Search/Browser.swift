@@ -6612,7 +6612,7 @@ final class Browser: NSObject, ObservableObject {
                 Ask.sure(
                     BrowserLocalization.text("Move Tab?"),
                     detail: BrowserLocalization.format("This page has unsaved form entries. It will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
-                    confirm: "Move",
+                    confirm: BrowserLocalization.text("Move"),
                     then: complete
                 )
             } else {
@@ -6653,7 +6653,7 @@ final class Browser: NSObject, ObservableObject {
             Ask.sure(
                 BrowserLocalization.text("Move Group?"),
                 detail: BrowserLocalization.format("A page in this group has unsaved form entries. The group will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
-                confirm: "Move",
+                confirm: BrowserLocalization.text("Move"),
                 then: complete
             )
         }
@@ -6721,8 +6721,8 @@ final class Browser: NSObject, ObservableObject {
             guard unsaved else { return complete() }
             Ask.sure(
                 BrowserLocalization.text("Move Tabs?"),
-                detail: "A page among these tabs has unsaved form entries. They will reopen in “\(destination.name)” with that Space’s sign-ins, so the entries may be lost.",
-                confirm: "Move",
+                detail: BrowserLocalization.format("A page among these tabs has unsaved form entries. They will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
+                confirm: BrowserLocalization.text("Move"),
                 then: complete
             )
         }
@@ -6753,7 +6753,7 @@ final class Browser: NSObject, ObservableObject {
             Ask.sure(
                 "Move Tab?",
                 detail: BrowserLocalization.format("This page has unsaved form entries. It will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
-                confirm: "Move",
+                confirm: BrowserLocalization.text("Move"),
                 then: complete
             )
         }
@@ -6874,9 +6874,9 @@ final class Browser: NSObject, ObservableObject {
         asked.notify(queue: .main) {
             guard unsaved else { return complete() }
             Ask.sure(
-                "Move Group?",
+                BrowserLocalization.text("Move Group?"),
                 detail: BrowserLocalization.format("A page in this group has unsaved form entries. The group will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost.", destination.name),
-                confirm: "Move",
+                confirm: BrowserLocalization.text("Move"),
                 then: complete
             )
         }

@@ -2647,3 +2647,8 @@
 "Until you disconnect or restart your Mac" = "直到断开连接或重新启动 Mac";
 "Until Search quits" = "直到退出 Search";
 "%1$@. Accounts show under sign-in boxes, marked Apple Passwords; macOS may ask for Touch ID before one is filled." = "%1$@。账号会显示在登录框下方，标有 Apple「密码」。填充前，macOS 可能要求使用触控 ID 验证。";
+"Move" = "移动";
+"Your Mac shows a code, and you type it here. %1$@, and only when you first want an account: under a sign-in box, Connect Apple Passwords… asks for it there." = "在这里输入 Mac 显示的验证码。%1$@；首次需要填充账号时，也可在登录框下方选择“连接 Apple 密码…”来输入。";
+"Once, and again after a restart of your Mac" = "只需验证一次，重新启动 Mac 后需再次验证";
+"Once per launch of Search" = "每次启动 Search 后只需验证一次";
+"A page among these tabs has unsaved form entries. They will reopen in “%1$@” with that Space’s sign-ins, so the entries may be lost." = "这些标签页中有尚未保存的表单内容。它们将在“%1$@”中使用该空间的登录信息重新打开，未保存的内容可能会丢失。";

@@ -712,7 +712,7 @@ private struct TrayButton: View {
                 Image(systemName: icon)
                     .font(.system(size: 19, weight: .regular))
                     .frame(height: 22)
-                Text(label)
+                Text(BrowserLocalization.text(label))
                     .font(.system(size: 10, weight: .medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -737,7 +737,7 @@ private struct TrayButton: View {
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
         .animation(Motion.quick, value: hovering)
-        .accessibilityLabel(label)
+        .accessibilityLabel(BrowserLocalization.text(label))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
