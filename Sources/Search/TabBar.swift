@@ -1040,6 +1040,7 @@ private struct TabPill: View, Equatable {
         if tab.bench && !tab.agent { room -= Metrics.tabGlyph + Metrics.tabSpacing }
         if tab.shy { room -= Metrics.tabGlyph + Metrics.tabSpacing }
         if tab.recording { room -= Metrics.tabGlyph + Metrics.tabSpacing }
+        room -= CGFloat(CaptureSign.count(tab)) * (Metrics.tabGlyph + Metrics.tabSpacing)
         if !tab.blockedPopups.isEmpty { room -= Metrics.tabSign + Metrics.tabSpacing }
         if tab.translation != nil { room -= Metrics.tabSign + Metrics.tabSpacing }
         return room
@@ -1251,6 +1252,9 @@ private struct TabPill: View, Equatable {
                         .foregroundStyle(colour.opacity(0.8))
                         .help("Recording")
                 }
+                // The camera and the microphone the page has, each to pause
+                // (CaptureSign.swift).
+                CaptureSign(tab: tab, colour: colour)
                 // A window the page asked for was refused (BlockedPopups).
                 PopupSign(browser: browser, tab: tab, colour: colour)
                 // The page is translated (Translate.swift).
@@ -1329,7 +1333,9 @@ private struct TabPill: View, Equatable {
                 // A pinned square among the faint grey of the others: the
                 // darker grey the column's live pin wears too. Under a pane
                 // of Liquid Glass, the glass is a tab's ground.
-                Rectangle().fill(pinned ? greys.pinLive : (liquid ? Color.clear : greys.wash))
+                // A tab down to its mark is a square among squares too:
+                // in a dark window it takes that darker grey (Greys.markLive).
+                Rectangle().fill(pinned ? greys.pinLive : (liquid ? Color.clear : compact ? greys.markLive : greys.wash))
                 // Not on a pinned square, nor a tab down to its mark. Thirty
                 // points of grey filling from the left behind a single letter
                 // says nothing about anything — it needs the width of a title
@@ -1407,8 +1413,9 @@ struct Carried: ViewModifier {
     /// Given to a tab in no group: where it is drawn is kept there, for a
     /// tab carried out of a group to land beside it (#1009).
     var loose: LooseFrames? = nil
-    /// Let go outside the window, or lifted off the row across the top
-    /// (true) and let go over the page: true when the tab was taken
+    /// Let go outside the window, or lifted off the row (true: out of the
+    /// row across the top, or out to the side of the column) and let go
+    /// over the page: true when the tab was taken
     /// elsewhere — another window, or a new one (see Browser.dragOut).
     var outside: ((_ lifted: Bool) -> Bool)? = nil
     var browser: Browser? = nil
@@ -1555,7 +1562,7 @@ struct Carried: ViewModifier {
                                     }
                                 case .outside:
                                     catchUp(browser: browser, at: value.location)
-                                    if !browser.dragOut(source, at: finished.point, tearing: lifted && !vertical) {
+                                    if !browser.dragOut(source, at: finished.point, tearing: lifted) {
                                         if let onDropTab { onDropTab(source, value.location) }
                                         else if source.id == tab.id { onDrop?(value.location) }
                                     }
@@ -1563,7 +1570,7 @@ struct Carried: ViewModifier {
                                     if reordered { move(from) }
                                 }
                             }
-                        } else if land?(value.location) != true, outside?(lifted && !vertical) != true {
+                        } else if land?(value.location) != true, outside?(lifted) != true {
                             if let onDropTab, let tab { onDropTab(tab, value.location) }
                             else { onDrop?(value.location) }
                         }
@@ -2293,10 +2300,7 @@ struct TabMenu: View {
         }
         Divider()
         Button("Rename") { browser.beginTabRename(tab) }
-        Button("Duplicate") {
-            browser.select(tab)
-            browser.duplicate()
-        }
+        Button("Duplicate") { browser.duplicate(tab) }
         .disabled(!tab.isWeb)
         // Settings › Bookmarks from the right-click menu: this tab's page,
         // as ⇧⌘B does for the tab in front, or its card once it is kept.
@@ -2332,6 +2336,7 @@ struct TabMenu: View {
                 .disabled(!tab.isWeb || tab.shy)
         }
         Button(tab.muted ? BrowserLocalization.text("Unmute Tab") : BrowserLocalization.text("Mute Tab")) { tab.toggleMute() }
+        CaptureMenuItems(tab: tab)
         // Its page let go of now, as it would be after half an hour unseen:
         // the row keeps its title and picture, and it loads again when gone
         // to. Not the tab on screen, nor one that has to stay awake (#310).

@@ -647,7 +647,7 @@ struct SettingsPanel: View {
             SettingRow(
                 icon: item.icon,
                 title: relabel(BrowserLocalization.text(title(of: item))),
-                detail: relabel(BrowserLocalization.text(counts ? detail(of: item) : SettingsIndex.needs(item))),
+                detail: relabel(BrowserLocalization.text(counts ? detail(of: item) : SettingsIndex.needs(item, prefs))),
                 more: counts ? item.more.map { relabel(BrowserLocalization.text($0)) } : nil,
                 wide: item.kind == .wide,
                 lit: lit == item.id
@@ -1213,6 +1213,7 @@ struct SettingsPanel: View {
         case "pins.sameTab": Switch(on: $prefs.pinsSameTab)
         case "pins.list": Switch(on: $prefs.listsPins)
         case "pins.folderPeek": Switch(on: $prefs.pinFolderPeek)
+        case "tabs.preview": Switch(on: $prefs.tabPreviews)
         case "pins.slash": Switch(on: $prefs.pinSlash)
         case "pins.commandNewTab": Switch(on: $prefs.pinCommandOpensTab)
         case "pins.linksNewTab": Switch(on: $prefs.pinLinksOpenTabs)
@@ -1310,6 +1311,7 @@ struct SettingsPanel: View {
         case "keys.backspaceBack": Switch(on: $prefs.backspaceGoesBack)
         case "keys.escapeStops": Switch(on: $prefs.escapeStopsLoading)
         case "media.keepKeys": Switch(on: $prefs.keepsMediaKeys)
+        case "swipe.taps": Switch(on: $prefs.swipeTaps)
         case "autoscroll": Switch(on: $prefs.autoScroll)
         case "wheel.smooth": Switch(on: $prefs.wheelGlides)
         case "launcher.on": Switch(on: $prefs.launcher)

@@ -742,11 +742,17 @@ enum SettingsIndex {
               title: "Clicks on pins", detail: "⌘-click opens a tab, and links from a pin open beside it",
               kind: .wide, advanced: true),
         .init(id: "pins.folderPeek", group: "pins", icon: "folder.badge.questionmark",
-              title: "Peek into folded folders", detail: "Rest the pointer on a folded folder for a list of its pages",
-              more: "After half a second, a small list beside the column shows the pages in the folder itself, not in the folders inside it, the one opened last at the top and any not opened yet after them, in the folder's order. A click opens one and the folder stays folded. Live folders are left out.",
+              title: "Peek into folded folders and groups", detail: "Rest the pointer on a folded folder or tab group for a list of its pages",
+              more: "After half a second, a small list beside the column shows the pages in the folder itself, not in the folders inside it, the one opened last at the top and any not opened yet after them, in the folder's order. A click opens one and the folder stays folded. Live folders are left out. A folded tab group's heading does the same, listing the group's tabs, below the heading when the tabs are along the top.",
               keys: ["pins.folderPeek"],
-              words: ["arc", "folder", "folded", "collapsed", "peek", "preview", "hover", "list", "pinned folder", "recent"],
+              words: ["arc", "folder", "folded", "collapsed", "peek", "preview", "hover", "list", "pinned folder", "recent", "tab group", "group"],
               parent: "pins.list", advanced: true),
+        .init(id: "tabs.preview", group: "pins", icon: "rectangle.on.rectangle",
+              title: "Preview every tab on hover", detail: "The card pins show, for any tab in the column too",
+              more: "Rest the pointer on a tab's row, its tile in the column of icons or a page in a peek list, and after a moment a small card shows its page as it is, or as it was left if it's asleep, with its title and unread count. Never for the tab in front. Pins show it without this switch.",
+              keys: ["tabs.preview"],
+              words: ["preview", "hover", "hover card", "glance", "thumbnail", "tab preview", "tab hover", "chrome"],
+              advanced: true, within: "pins.folderPeek"),
         .init(id: "pins.slash", group: "pins", icon: "slash.circle",
               title: "A slash on a pinned row away from its page",
               detail: "Between its icon and its title, while the pin is somewhere else",
@@ -780,8 +786,8 @@ enum SettingsIndex {
               title: "The ⌘T field", detail: "In the middle of the window, and finding your open tabs",
               kind: .wide, advanced: true),
         .init(id: "field.window", group: "opening", icon: "rectangle.center.inset.filled",
-              title: "The field in the middle of the window", detail: "⌘T's and ⌘L's field over a page, centred on the window and higher up",
-              more: "As Arc and Zen place it, near where Spotlight comes: the column is dimmed with the page. Off, the field is centred on the page beside the column.",
+              title: "The field in the middle of the window", detail: "Centre the floating field and an empty tab's field on the window",
+              more: "Over a page, ⌘T's and ⌘L's field sits higher up, as in Arc and Zen, and the column is dimmed with the page. An empty tab's field keeps its height, and each empty pane in Split View keeps its own field. Off, the field is centred on the page beside the column.",
               keys: ["field.window"], words: ["command bar", "cmd t", "cmd l", "spotlight", "centre", "center", "position", "arc", "zen"], advanced: true, within: "field.extras"),
         .init(id: "newtab.high", group: "opening", icon: "arrow.up.to.line",
               title: "A new tab's field higher up", detail: "On an empty tab, the field near the top of the window, not a little above the middle",
@@ -904,7 +910,7 @@ enum SettingsIndex {
               keys: ["tabs.splitRow"], words: ["split", "side by side", "half", "50/50", "one line", "column", "sidebar"],
               parent: "tabs.dropOnto", advanced: true, within: "peek.split"),
         .init(id: "mouse.habits", group: "mouse", icon: "computermouse",
-              title: "Mouse and key habits", detail: "Backspace goes back, middle-button scrolling, a smooth wheel, right-click menu extras",
+              title: "Mouse and key habits", detail: "Backspace goes back, swipe taps, middle-button scrolling, a smooth wheel, menu extras",
               kind: .wide, advanced: true),
         .init(id: "keys.backspaceBack", group: "mouse", icon: "delete.left",
               title: "Backspace goes back", detail: "⌫ goes back a page and ⇧⌫ forward, as older browsers did",
@@ -918,6 +924,11 @@ enum SettingsIndex {
               title: "Keep media keys on a paused tab", detail: "The play key and AirPods stay on the tab you paused instead of handing back after 10 s",
               more: "Off, Search hands the media keys back ten seconds after a pause in the background so another music app can take them. Turn this on if you listen in Search and pressing play would otherwise open Apple Music.",
               keys: ["media.keepKeys"], words: ["media keys", "play", "pause", "airpods", "now playing", "apple music", "youtube music", "spotify", "audio"], advanced: true, within: "mouse.habits"),
+        .init(id: "swipe.taps", group: "mouse", icon: "hand.tap",
+              title: "Trackpad taps on back and forward swipes", detail: "A tap when a swipe is far enough to go, a lighter one when it steps back",
+              more: "Off, swiping back and forward works the same, without a tap from the trackpad.",
+              keys: ["swipe.taps"], words: ["haptic", "haptics", "force touch", "tap", "click", "vibration", "feedback", "trackpad", "swipe", "gesture", "back", "forward"],
+              advanced: true, within: "mouse.habits"),
         .init(id: "autoscroll", group: "mouse", icon: "arrow.up.and.down.circle",
               title: "Scroll with the middle button", detail: "Click the wheel, then move the mouse to scroll, as on Windows",
               keys: ["autoscroll"], words: ["middle click", "autoscroll", "wheel"], advanced: true, within: "mouse.habits"),
@@ -1158,7 +1169,8 @@ enum SettingsIndex {
         // With spaces on they are in the space's Colour…, beside its colour.
         case "window.glass.clear", "window.glass.grain": return prefs.glass && !prefs.usesSpaces
         case "pins.folders", "pins.slash": return prefs.sidebar && prefs.listsPins
-        case "pins.folderPeek": return prefs.sidebar && prefs.listsPins && prefs.pinFolders
+        case "pins.folderPeek": return prefs.sidebar || prefs.usesTabGroups
+        case "tabs.preview": return prefs.sidebar
         case "sidebar.foldIcons", "sidebar.foldStays": return prefs.sidebar && !prefs.sideHides
         case "bookmarks.side": return prefs.sidebar && prefs.bookmarksBar
         // Icons only: on the bar above the page or in the column alike.
@@ -1183,6 +1195,17 @@ enum SettingsIndex {
         }
     }
 
+    /// What a dimmed dependent row says instead of its own line, as things
+    /// are set now: Transparency and Grain are dimmed for two reasons, and
+    /// with Glass off the space's Colour… has no Glass section to send you to.
+    @MainActor static func needs(_ item: SettingsItem, _ prefs: Preferences) -> String {
+        // Not a `case … where`: its condition would hold for the last name only.
+        if ["window.glass.clear", "window.glass.grain"].contains(item.id), !prefs.glass {
+            return "Only with Glass on, in Appearance › Window"
+        }
+        return needs(item)
+    }
+
     /// What a dimmed dependent row says instead of its own line.
     static func needs(_ item: SettingsItem) -> String {
         switch item.id {
@@ -1198,6 +1221,7 @@ enum SettingsIndex {
         case "window.glass.style": return GlassStyle.liquidAvailable ? BrowserLocalization.text("Only with Glass on") : BrowserLocalization.text("Liquid Glass needs macOS 26")
         case "window.glass.clear", "window.glass.grain": return BrowserLocalization.text("With spaces on, in the space's menu › Colour…")
         case "sidebar.foldIcons", "sidebar.foldStays": return BrowserLocalization.text("Only with the column down a side and not hidden until the edge")
+        case "layout.cardsFullScreen": return "Only with the tabs down a side and The page as a card on"
         case "sidebar.floating": return BrowserLocalization.text("Only with the tabs down a side and Edge to edge")
         case "icloud.erase": return BrowserLocalization.text("Only while Sync with iCloud is on")
         case "tabs.clickKeepsName": return BrowserLocalization.text("Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off")
@@ -1213,7 +1237,8 @@ enum SettingsIndex {
         case "tabs.splitRow": return "Only with Drop a tab onto another to split them on"
         case "launcher.key", "launcher.inSearch": return BrowserLocalization.text("Only with the address field from any app on")
         case "bookmarks.side": return BrowserLocalization.text("Only with the bookmarks bar shown and the tabs down a side")
-        case "pins.folderPeek", "pins.slash": return "Only with Pinned rows on"
+        case "pins.folderPeek": return "Only with the tabs down a side or tab groups on"
+        case "pins.slash": return "Only with Pinned rows on"
         default: return BrowserLocalization.text("Only with the tabs down a side")
         }
     }
@@ -1443,6 +1468,7 @@ extension SettingsIndex {
             "keys.backspaceBack": prefs.backspaceGoesBack,
             "keys.escapeStops": prefs.escapeStopsLoading,
             "media.keepKeys": prefs.keepsMediaKeys,
+            "swipe.taps": prefs.swipeTaps,
             "sites.scripts": prefs.userScripts,
             "tabs.newEveryTime": prefs.newTabEveryTime,
             "links.peek": prefs.peekChoice.rawValue,
@@ -1510,6 +1536,9 @@ extension SettingsIndex {
         case "media.keepKeys":
             guard let on = value as? Bool else { return false }
             prefs.keepsMediaKeys = on
+        case "swipe.taps":
+            guard let on = value as? Bool else { return false }
+            prefs.swipeTaps = on
         case "sites.scripts":
             guard let on = value as? Bool else { return false }
             prefs.userScripts = on

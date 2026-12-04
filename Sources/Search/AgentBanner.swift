@@ -339,7 +339,8 @@ private struct AgentQuestion: View {
     /// The name is the program's own word for itself; this is macOS's.
     private var detail: String {
         let from = session.program.isEmpty ? "" : BrowserLocalization.format("From %1$@ on this Mac. ", "\(session.program)")
-        return from + BrowserLocalization.text("It works in tabs of its own while you watch, until you press Stop. ")
+        let place = session.askedFor.map { BrowserLocalization.format("It asked to work in %1$@. ", $0) } ?? ""
+        return from + place + BrowserLocalization.text("It works in tabs of its own while you watch, until you press Stop. ")
             + BrowserLocalization.text("It never sees passwords, card numbers, private tabs or Settings.")
     }
 }
