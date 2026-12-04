@@ -450,6 +450,16 @@ struct SearchApp: App {
                 Button("Close Other Tabs") { if let tab = browser.active { browser.closeOthers(but: tab) } }
                     .shortcut("tabs.closeOthers")
                     .disabled(browser.tabs.count < 2)
+                Button(BrowserLocalization.text(browser.prefs.sidebar ? "Close Tabs Above" : "Close Tabs to the Left")) {
+                    if let tab = browser.active { browser.closeTabsAbove(tab) }
+                }
+                .shortcut("tabs.closeAbove")
+                .disabled(browser.active.map { browser.tabsAbove($0).isEmpty } ?? true)
+                Button(browser.prefs.sidebar ? "Close Tabs Below" : "Close Tabs to the Right") {
+                    if let tab = browser.active { browser.closeTabsBelow(tab) }
+                }
+                .shortcut("tabs.closeBelow")
+                .disabled(browser.active.map { browser.tabsBelow($0).isEmpty } ?? true)
                 // The right-click menu's Put to Sleep, for the tab in front,
                 // where App Shortcuts and Settings › Shortcuts can reach it
                 // (#1729). Why a tab stays awake is said when it's chosen.
@@ -1107,6 +1117,9 @@ struct ContentView: View {
             if let offer = browser.offering {
                 PasswordOffer(browser: browser, offer: offer)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
+            } else if let offer = browser.cardOffering {
+                CardSaveOffer(browser: browser, offer: offer)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             StoreOffer(browser: browser)
             if browser.veiling {
@@ -1118,6 +1131,7 @@ struct ContentView: View {
         .animation(Motion.settle, value: browser.veiling)
         .animation(Motion.settle, value: browser.asking)
         .animation(Motion.settle, value: browser.offering)
+        .animation(Motion.settle, value: browser.cardOffering)
     }
 
     /// The address field: raised over a page by ⌘L or ⌘K, and standing on its
@@ -1135,6 +1149,13 @@ struct ContentView: View {
             Omnibox(browser: browser, over: true, high: browser.prefs.fieldOnWindow)
         } else if !browser.prefs.splitView {
             ZStack {
+                // Keep the arrow cursor across the New Tab canvas and site tiles
+                // when leaving the address field in any direction (#2039).
+                if browser.fieldShowing {
+                    CursorGround()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .ignoresSafeArea()
+                }
                 HomeGrid(browser: browser)
                 // The iPhone beta, a line under the field for now (IPhoneAsk.swift).
                 IPhoneAskNewTab(browser: browser)
@@ -2078,7 +2099,7 @@ struct ContentView: View {
             !browser.reviewing && browser.styling == nil && !browser.bookmarksOpen &&
             !browser.veiling && !browser.summoning && !browser.makingSpace &&
             !browser.peekInFront && browser.editingTab == nil &&
-            browser.asking == nil && browser.offering == nil && browser.suggesting == nil
+            browser.asking == nil && browser.offering == nil && browser.cardOffering == nil && browser.suggesting == nil
     }
 
     /// The keys of the top row, by where they sit rather than what they type.

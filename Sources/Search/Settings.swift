@@ -930,6 +930,7 @@ struct SettingsPanel: View {
         case "downloads.folder": Pill(BrowserLocalization.text("Change…")) { chooseFolder() }
         case "downloads.ask": Switch(on: $prefs.asksWhereToSave)
         case "downloads.button": Switch(on: $prefs.alwaysShowsDownloads)
+        case "downloads.icons": Switch(on: $prefs.downloadIcons)
         case "downloads.screenshots": ScreenshotsSwitch(prefs: prefs)
         case "downloads.open":
             Picker(BrowserLocalization.text("Open Downloads"), selection: $prefs.downloadsOpening) {
@@ -993,6 +994,7 @@ struct SettingsPanel: View {
                 set: { on in withAnimation(Motion.glide) { prefs.compactStrip = on } }
             ))
         case "tabs.liquid": Switch(on: $prefs.liquidTabs)
+        case "tabs.liquid.pins": Switch(on: $prefs.liquidPins)
         case "sidebar.roomy":
             Switch(on: Binding(
                 get: { prefs.roomyTabs },
@@ -1171,6 +1173,7 @@ struct SettingsPanel: View {
             Steps(stops: Preferences.zooms, value: $prefs.pageZoom, home: 1) { "\(Int(($0 * 100).rounded()))%" }
         case "pages.120": Segmented(options: FastPages.allCases.map { ($0, $0.title) }, selection: $prefs.fastPages)
         case "sites.styles": SiteStylesControl(prefs: prefs)
+        case "sites.scripts": UserScriptsControl(prefs: prefs)
         case "pages.capture.copyOnly": Switch(on: $prefs.copiesCapturesOnly)
         case "hiding.shapes": Switch(on: $prefs.hidingShapes)
         case "autocorrect": Switch(on: $prefs.autocorrect)
@@ -1257,6 +1260,17 @@ struct SettingsPanel: View {
                     }
                     prefs.fillsContacts = true
                 }
+            }))
+        // A copy that can't keep a card in the keychain (no access group)
+        // says so and stays off.
+        case "cards.fill":
+            Switch(on: Binding(get: { prefs.fillsCards }, set: { on in
+                guard on else { prefs.fillsCards = false; return }
+                guard CardKeeper.usable else {
+                    browser.announce(BrowserLocalization.text("This copy of Search can't keep cards in the keychain"))
+                    return
+                }
+                prefs.fillsCards = true
             }))
         case "shield": Switch(on: $prefs.shielded)
         case "sites.keep": Switch(on: Binding(get: { !prefs.keepsSignIns }, set: { prefs.keepsSignIns = !$0 }))
@@ -1394,6 +1408,8 @@ struct SettingsPanel: View {
         case "passwords.apple":
             ApplePasswordsCard(prefs: prefs, bare: true)
                 .under()
+        case "contacts.fill":
+            if !searched, prefs.fillsCards { SavedCardsSettings(browser: browser).under() }
         case "profiles":
             if !searched {
                 ProfileList(browser: browser)
