@@ -118,13 +118,16 @@ private struct AgentStatusFace: View {
     private var card: some View {
         HStack(spacing: 8) {
             // The icon goes first when the column is too narrow for both:
-            // the name is what must be read whole.
+            // the name is what must be read whole. Narrower still, as the
+            // column goes down to Metrics.sideMin, the icon stands for it
+            // alone rather than a cut name; the name is in the card's help.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     mark.font(.system(size: 12))
                     words
                 }
                 words
+                mark.font(.system(size: 12))
             }
             Spacer(minLength: 0)
             stop
@@ -251,7 +254,7 @@ enum AgentWords {
 }
 
 /// "Claude Code wants to use Search", Allow or Don't Allow.
-private struct AgentQuestion: View {
+struct AgentQuestion: View {
     @ObservedObject var session: AgentSession
 
     var body: some View {
@@ -332,14 +335,20 @@ private struct AgentQuestion: View {
     private var alwaysHelp: String {
         guard let launcher = session.launcher else { return "" }
         return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
-            + "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. "
+            + BrowserLocalization.text("it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. ")
             + BrowserLocalization.text("Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer.")
     }
 
     /// The name is the program's own word for itself; this is macOS's.
-    private var detail: String {
-        let from = session.program.isEmpty ? "" : BrowserLocalization.format("From %1$@ on this Mac. ", "\(session.program)")
-        let place = session.askedFor.map { BrowserLocalization.format("It asked to work in %1$@. ", $0) } ?? ""
+    private var detail: String { AgentQuestion.detail(program: session.program, askedFor: session.askedFor) }
+
+    /// Where it will work, said either way: an agent that named no space or
+    /// profile works in the window in front, and the question says so
+    /// rather than saying nothing (#2147).
+    static func detail(program: String, askedFor: String?) -> String {
+        let from = program.isEmpty ? "" : BrowserLocalization.format("From %1$@ on this Mac. ", program)
+        let place = askedFor.map { BrowserLocalization.format("It asked to work in %1$@. ", $0) }
+            ?? BrowserLocalization.text("It didn't say where to work, so it works in this window's space and profile. ")
         return from + place + BrowserLocalization.text("It works in tabs of its own while you watch, until you press Stop. ")
             + BrowserLocalization.text("It never sees passwords, card numbers, private tabs or Settings.")
     }

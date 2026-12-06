@@ -308,7 +308,7 @@ extension Browser {
     func sleepFront() {
         guard let tab = active, tab.isWeb, activeSplit == nil else { return }
         if let reason = awake(because: tab, onScreen: false, byHand: true) {
-            announce("Stays awake: \(reason)")
+            announce(BrowserLocalization.format("Stays awake: %1$@", BrowserLocalization.text(reason)))
             return
         }
         tab.unsaved { [weak self, weak tab] typed in
@@ -317,7 +317,7 @@ extension Browser {
                 guard let self, let tab, self.active === tab else { return }
                 self.leave(tab)
                 self.sleep(tab, byHand: true, typedOK: true) { outcome in
-                    if outcome != "asleep" { self.announce(BrowserLocalization.format("Stays awake: %1$@", outcome)) }
+                    if outcome != "asleep" { self.announce(BrowserLocalization.format("Stays awake: %1$@", BrowserLocalization.text(outcome))) }
                 }
             }
             // Asked for by name: something typed asks first rather than
@@ -332,16 +332,32 @@ extension Browser {
     func sleepByHand(_ tab: Tab, done: ((String) -> Void)? = nil) {
         sleep(tab, byHand: true) { [weak self, weak tab] outcome in
             guard outcome == Browser.typedReason, let self, let tab else {
-                if outcome != "asleep" { self?.announce(BrowserLocalization.format("Stays awake: %1$@", outcome)) }
+                if outcome != "asleep" { self?.announce(BrowserLocalization.format("Stays awake: %1$@", BrowserLocalization.text(outcome))) }
                 done?(outcome)
                 return
             }
             Browser.askSleepTyped(then: {
                 self.sleep(tab, byHand: true, typedOK: true) { outcome in
-                    if outcome != "asleep" { self.announce(BrowserLocalization.format("Stays awake: %1$@", outcome)) }
+                    if outcome != "asleep" { self.announce(BrowserLocalization.format("Stays awake: %1$@", BrowserLocalization.text(outcome))) }
                     done?(outcome)
                 }
             }, cancelled: { done?("cancelled") })
+        }
+    }
+
+    /// A click on a picked tab takes the selection, like the tab's menu.
+    func sleepFromClick(_ tab: Tab) {
+        guard isPickedAmongOthers(tab) else {
+            if !tab.asleep { sleepByHand(tab) }
+            return
+        }
+        var announced = false
+        for each in pickedTabs {
+            sleep(each, byHand: true) { [weak self] outcome in
+                guard !announced, outcome != "asleep", outcome != "already asleep" else { return }
+                announced = true
+                self?.announce(BrowserLocalization.format("Stays awake: %1$@", BrowserLocalization.text(outcome)))
+            }
         }
     }
 
@@ -411,7 +427,7 @@ extension Browser {
                         if let reason = self.awake(because: tab, byHand: byHand) { done?(reason); return }
                         KeptSession.remember(storage, for: tab, in: self)
                         KeptPlace.remember(place, for: tab, in: self)
-                        tab.sleep(picture: picture)
+                        tab.sleep(picture: picture, showingConfirmation: byHand)
                         done?("asleep")
                     }
                   }
