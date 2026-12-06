@@ -180,6 +180,6 @@ claude mcp add search -- "$PWD/search-mcp"
 
 ### macOS 自建更新源
 
-客户端从 `https://browser-update.orevx.com/search/appcast.json.zip` 获取签名清单，Intel 使用 `/search/intel/appcast.json.zip`。清单由与客户端相同团队的 Developer ID Application 证书签名，标识符为 `browser.search.orevx.appcast`。
+客户端从 `https://io.orevx.com/update/Browser/Search/current/appcast.json.zip` 获取签名清单，Intel 使用 `/update/Browser/Search/current/intel/appcast.json.zip`。清单由与客户端相同团队的 Developer ID Application 证书签名，标识符为 `browser.search.orevx.appcast`。
 
-正式包经 `./build.sh release ship` 签名、公证后，运行 `./publish.sh /path/to/public/search` 可生成站点目录。Intel 构建和发布时均设置 `SEARCH_ARCH=x86_64`。上传时先同步 `downloads/search/<版本>-<构建号>/` 内的文件，再同步 `search/` 下的清单。
+正式包经 `./build.sh release ship` 签名、公证后，运行 `./publish.sh /path/to/staging/Search` 可生成站点目录。Intel 构建和发布时均设置 `SEARCH_ARCH=x86_64`。暂存文件位于 `Search/<版本>/`，Intel 文件位于同一版本的 `intel/`。内网发布器在 NAS 核验文件后更新 `Search/current/` 和 `Search/manifest.json`。

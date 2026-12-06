@@ -44,9 +44,9 @@ final class Updater: ObservableObject {
         // SEARCH_ARCH=x86_64) and a feed beside it naming only Intel builds,
         // so neither kind of Mac is ever offered the other's.
         #if arch(x86_64)
-        return URL(string: "https://browser-update.orevx.com/search/intel/appcast.json")!
+        return URL(string: "https://io.orevx.com/update/Browser/Search/current/intel/appcast.json")!
         #else
-        return URL(string: "https://browser-update.orevx.com/search/appcast.json")!
+        return URL(string: "https://io.orevx.com/update/Browser/Search/current/appcast.json")!
         #endif
     }()
 

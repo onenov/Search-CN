@@ -521,7 +521,7 @@ echo "packed: $ZIP"
 # characters JSON minds escaped, is the line under the version in Settings.
 # Written last — after notarisation has stapled its ticket to the DMG, which
 # changes it — so the DMG's hash is the one people download.
-BASE="${SEARCH_DOWNLOAD_URL:-https://browser-update.orevx.com/downloads/search/$VERSION-$BUILD}"
+BASE="${SEARCH_DOWNLOAD_URL:-https://io.orevx.com/update/Browser/Search/$VERSION}"
 BASE="${BASE%/}$SUBFOLDER"
 NOTES=""
 if [ -f NOTES.md ]; then

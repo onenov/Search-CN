@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stage a signed build in the update site's public directory.
-# ./publish.sh /path/to/public/search (SEARCH_ARCH=x86_64 for Intel)
+# Stage a signed build in the private version tree for NAS publication.
+# ./publish.sh /path/to/staging/Search (SEARCH_ARCH=x86_64 for Intel)
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -48,10 +48,9 @@ xcrun stapler validate -q "$FROM/Search.dmg" >/dev/null 2>&1 \
 
 BUILD="$(plutil -extract build raw -o - "$FROM/appcast.json")"
 [[ "$BUILD" =~ ^[0-9]+$ && "$VERSION" =~ ^[0-9.]+$ ]] || exit 1
-RELEASE="$VERSION-$BUILD"
-FEED_DIR="${1%/}$SUFFIX"
-FOLDER="$(dirname "${1%/}")/downloads/search/$RELEASE$SUFFIX"
-BASE="https://browser-update.orevx.com/downloads/search/$RELEASE$SUFFIX"
+FOLDER="${1%/}/$VERSION$SUFFIX"
+FEED_DIR="$FOLDER"
+BASE="https://io.orevx.com/update/Browser/Search/$VERSION$SUFFIX"
 for PAIR in 'url Search.zip sha256' 'dmg Search.dmg dmgSha256'; do
   read -r FIELD NAME HASH <<< "$PAIR"
   [ "$(plutil -extract "$FIELD" raw -o - "$FROM/appcast.json")" = "$BASE/$NAME" ] &&
