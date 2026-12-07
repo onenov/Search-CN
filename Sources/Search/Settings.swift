@@ -470,6 +470,9 @@ struct SettingsPanel: View {
         case .keyboard:
             groups(of: page)
             GroupBlock(title: BrowserLocalization.text("Shortcuts"), icon: "command") {
+                if let navigation = SettingsIndex.item("keys.singleNavigation") {
+                    Card { row(navigation) }
+                }
                 ShortcutsPage(browser: browser, store: .shared, prefs: prefs)
             }
         case .privacy:
@@ -1169,7 +1172,15 @@ struct SettingsPanel: View {
         case "float.own":
             Segmented(options: FloatOwn.allCases.map { ($0, $0.title) }, selection: $prefs.floatOwn, wide: true)
                 .frame(maxWidth: 340)
-        case "media.click": Switch(on: $prefs.waitsForPlay)
+        case "media.click":
+            Picker(BrowserLocalization.text("Auto-play"), selection: $prefs.autoplay) {
+                ForEach(AutoplayChoice.allCases) { choice in
+                    Text(BrowserLocalization.text(choice.title)).tag(choice)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .fixedSize()
         case "fullscreen.escapeTwice": Switch(on: $prefs.escapeTwice)
         case "fullscreen.keepsWindow": Switch(on: $prefs.keepsWindow)
         case "translate.target":
@@ -1215,6 +1226,7 @@ struct SettingsPanel: View {
         case "spaces.links": Switch(on: $prefs.sendsLinksToSpaces)
         case "spaces.buttons": Switch(on: $prefs.spaceButtons)
         case "spaces.dots": Switch(on: $prefs.spaceDots)
+        case "spaces.heading": Switch(on: $prefs.spaceHeading)
         case "spaces.spread": Switch(on: $prefs.spreadDoor)
         case "spaces.spreadPages": Switch(on: $prefs.spreadPages)
         case "links.ask": Switch(on: $prefs.asksSpaceForLinks)
@@ -1316,6 +1328,7 @@ struct SettingsPanel: View {
         case "split.controls": Switch(on: $prefs.splitControls)
         case "tabs.dropOnto": Switch(on: $prefs.splitsOnDrop)
         case "tabs.splitRow": Switch(on: $prefs.splitsSideBySide)
+        case "keys.singleNavigation": Switch(on: $prefs.singleKeyNavigation)
         case "keys.backspaceBack": Switch(on: $prefs.backspaceGoesBack)
         case "keys.tabLinks": Switch(on: $prefs.tabHighlightsLinks)
         case "keys.escapeStops": Switch(on: $prefs.escapeStopsLoading)

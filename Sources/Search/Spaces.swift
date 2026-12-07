@@ -468,13 +468,22 @@ extension Browser {
         showsSpaces && !makingSpace ? washSpace.look : nil
     }
 
+    /// A space painted Bold: the column, the tab bar and the bookmarks bar
+    /// on its colour take Greys.bold, not just the column's own greys.
+    var boldGround: Bool { wash != nil && washStrength == .bold && !glassy }
+
     /// How strongly the wash is drawn: the space on screen's strength.
     var washStrength: SpaceStrength { wash == nil ? .subtle : washSpace.washStrength }
 
     /// The space the wash is of: the one a click is taking you to, already,
     /// or the one on screen. Waiting for the switch itself, the old colour
     /// stayed through the slide and the pause after it.
-    var washSpace: Space { spaceHeading.flatMap { id in spaces.first { $0.id == id } } ?? space }
+    /// Another profile's space too, on the way to it (SpaceSwipe.leave).
+    var washSpace: Space {
+        spaceHeading.flatMap { id in
+            spaces.first { $0.id == id } ?? beyond.values.first { $0.space.id == id }?.space ?? Spaces.known[id]
+        } ?? space
+    }
 
     /// The wash's colour, when it is one of the colours rather than a gradient.
     var washColour: Int? {
@@ -507,6 +516,15 @@ extension Browser {
         guard showsSpaces else { return }
         if merges, !spaces.contains(where: { $0.id == id }), Spaces.known[id] != nil {
             Browsers.join(space: id, from: self, arriving: step)
+            // Gone to another profile's window, this one stays on screen
+            // until that one is drawn — a moment, more for a window made
+            // anew — its rows where they went: in the colour of where it
+            // went, not, for that moment, back in its own. Until it comes
+            // back (Browsers.join).
+            if Browsers.front !== self {
+                spaceHeading = id
+                mixWash(spaceSwipe)
+            }
             return
         }
         enter(id)
@@ -679,6 +697,9 @@ extension Browser {
         guard let next else {
             // All in memory now: the sweep at launch saw only this row.
             closeLeftAlone()
+            // And the other profiles' spaces past either end (PeekBeyond),
+            // for the first stroke not to read them as it sets off.
+            lookBeyond()
             return
         }
         parked[spaces[next].id] = loadRow(spaces[next].id)
@@ -1120,29 +1141,42 @@ extension Browser {
 /// change crossfades once and is done: nothing runs while it stays.
 struct SpaceWash: View {
     let look: SpaceLook?
+    /// The window's, for the colour to go with a swipe (WashMix.swift).
+    var mix: WashMix? = nil
     @Environment(\.colorScheme) private var scheme
-    /// Subtle, Rich or Vivid: set for the whole window (see washStrength).
+    /// Subtle, Rich, Vivid or Bold: set for the whole window (see washStrength).
     @Environment(\.washStrength) private var strength
 
     var body: some View {
+        Group {
+            if let mix {
+                WashCrossfade(mix: mix, look: look) { layer($0, weight: $1) }
+            } else {
+                layer(look)
+            }
+        }
+        .allowsHitTesting(false)
+        .animation(Motion.quick, value: look)
+        .animation(Motion.quick, value: strength)
+    }
+
+    /// A look at `weight` of its own strength (WashCrossfade).
+    private func layer(_ look: SpaceLook?, weight: Double = 1) -> some View {
         ZStack {
             switch look {
             case .colour(let colour)?:
                 if Spaces.wash(colour, dark: scheme == .dark) != nil {
-                    Spaces.toned(colour, strength, dark: scheme == .dark).opacity(strength.opacity(dark: scheme == .dark))
+                    Spaces.toned(colour, strength, dark: scheme == .dark).opacity(strength.opacity(dark: scheme == .dark) * weight)
                 }
             case .gradient(let gradient)?:
                 // One gradient for another crossfades, as a colour does.
-                GradientWash(gradient: gradient, strength: strength)
+                GradientWash(gradient: gradient, strength: strength, weight: weight)
                     .id(gradient)
                     .transition(.opacity)
             case nil:
                 EmptyView()
             }
         }
-        .allowsHitTesting(false)
-        .animation(Motion.quick, value: look)
-        .animation(Motion.quick, value: strength)
     }
 }
 
@@ -1203,9 +1237,15 @@ struct SpaceDot: View {
         .help(BrowserLocalization.format("%1$@ — %2$@, or two fingers %3$@ over the tabs, to switch", "\(browser.space.name)", "\(KeyCombo.spacesOnCommand ? "⌘1–⌘9" : "⌃1–⌃9")", BrowserLocalization.text(browser.prefs.sidebar ? "sideways" : "up or down")))
         .onChange(of: key) { _, now in
             let symbol = symbol
+            // Another profile's window just come in place of the last
+            // (Browsers.join): its icon is simply its own. Turned over, it
+            // went from the icon of wherever that window last went — the
+            // one before, already turned once in the window left — and the
+            // icon turned twice for one swipe.
+            let quiet = browser.arrivedQuietly(at: browser.spaceID)
             DispatchQueue.main.async {
                 // With Reduce Motion on, the new icon is simply there.
-                withAnimation(Motion.reduced ? nil : .easeOut(duration: 0.22)) { shown = (now, symbol) }
+                withAnimation(Motion.reduced || quiet ? nil : .easeOut(duration: 0.22)) { shown = (now, symbol) }
             }
         }
         // Not where another profile's window brought you: that is a change
@@ -1455,7 +1495,8 @@ private struct SpaceButton: View {
                 // button didn't read as the one you're in.
                 // Hovered and at rest as the doors beside it are (Door, idea 1034).
                 // A dot pointed at or in hand shows its icon in its colour.
-                .foregroundStyle(current || (dotted && (hovering || carried)) ? (space.tint ?? Palette.ink)
+                // On Bold the ground is the space's own colour: its icon in it vanished.
+                .foregroundStyle(current || (dotted && (hovering || carried)) ? (greys.bold && current ? Palette.ink : space.tint ?? Palette.ink)
                                  : hovering ? Palette.ink.opacity(0.7) : greys.muted)
                 .opacity(dot ? 0 : current || hovering ? 1 : 0.75)
                 .scaleEffect(dot ? 0.3 : 1)
@@ -1477,7 +1518,7 @@ private struct SpaceButton: View {
                 // With dots, the icon among them says which it is: no wash.
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(current
-                          ? (dots ? .clear : space.tint.map { $0.opacity(0.18) } ?? greys.wash)
+                          ? (dots ? .clear : greys.bold ? greys.wash : space.tint.map { $0.opacity(0.18) } ?? greys.wash)
                           : (carried ? greys.wash : hovering && !dots ? greys.hover : .clear))
             )
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -1520,6 +1561,16 @@ private struct SpaceButton: View {
         }
         .accessibilityLabel(space.name)
         .accessibilityAddTraits(current ? .isSelected : [])
+        // A right click on any space's button, or its dot, brings up the
+        // space menu, as it does on a Mac's other buttons with a menu: a
+        // left click only opens it on the space you're in, so on the
+        // others the right click found nothing.
+        .overlay {
+            RightClick(menu: {
+                SpaceLookPopover.anchor = NSEvent.mouseLocation
+                return SpaceMenu.menu(for: browser)
+            })
+        }
     }
 }
 
