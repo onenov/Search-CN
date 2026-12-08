@@ -307,6 +307,10 @@ enum SettingsIndex {
         .init(id: "address.shown", group: "window", icon: "link",
               title: "Always show the address bar", detail: "The page's full URL, always in sight to type in",
               keys: ["address.shown"], words: ["address bar", "url", "location", "url bar", "omnibox", "full address", "full url", "https", "protocol", "url field", "address field", "sidebar"]),
+        .init(id: "address.floatingOnCommand", group: "window", icon: "macwindow",
+              title: "⌘L opens the floating address field", detail: "Click the address bar to type in it",
+              keys: ["address.floatingOnCommand"], words: ["command l", "address bar", "floating address", "center", "centre", "address field"],
+              parent: "address.shown", within: "address.shown"),
         .init(id: "address.width", group: "window", icon: "arrow.left.and.right",
               title: "Address width", detail: "Before the tabs across the top",
               keys: ["address.width"], words: ["address bar", "url", "width", "wide"], parent: "address.shown", advanced: true),
@@ -427,7 +431,7 @@ enum SettingsIndex {
         // Tabs
         .init(id: "tabs.newPlace", group: "newtabs", icon: "arrow.right.to.line",
               title: "New tab position", detail: "Where a link or ⌘T's new tab goes in the row",
-              more: "After current puts a link you ⌘-click right after its page; ⌘T's new tab and a page a link opens in front go at the end. Pins stay first; a link from a group stays in it. With the tabs down the side, Top also puts the New tab row above the tabs, under any groups.",
+              more: "After current puts a link you ⌘-click right after its page; ⌘T's new tab goes at the end unless ⌘T opens after current too is on. Pins stay first; a link from a group stays in it. With the tabs down the side, Top also puts the New tab row above the tabs, under any groups.",
               keys: ["tabs.newPlace"], words: ["new tab", "order"]),
         .init(id: "tabs.privateWindow", group: "newtabs", icon: "macwindow",
               title: "Open private tabs in a separate window", detail: "⇧⌘N and Open in Private Tab use one private window for each profile",
@@ -440,6 +444,10 @@ enum SettingsIndex {
               title: "⌘T always opens another tab", detail: "Even with an empty new tab open, as in Safari",
               more: "Off, ⌘T goes to the empty new tab you already have, so no row of empty tabs builds up. Either way, a new tab you typed something in keeps it, and ⌘T opens another beside it.",
               keys: ["tabs.newEveryTime"], words: ["cmd t", "new tab", "empty tab", "blank tab", "another tab", "safari", "reuse"], within: "tabs.newPlace"),
+        .init(id: "tabs.newAfterCurrent", group: "newtabs", icon: "arrow.right.to.line.compact",
+              title: "⌘T opens after current too", detail: "⌘T's new tab goes right after the tab you're on, as a ⌘-clicked link does",
+              more: "From a pin, it goes first after the pins; from a split, after the split. From a tab in a group it goes at the end, as before, since ⌘T's tab is in no group.",
+              keys: ["tabs.newAfterCurrent"], words: ["cmd t", "new tab", "next to", "beside", "after current", "position", "order"], within: "tabs.newPlace"),
         .init(id: "tabs.frontBeside", group: "newtabs", icon: "arrow.turn.down.right",
               title: "Links opened in front go beside their page", detail: "A link that opens a new tab lands right after the tab it came from",
               more: "In the order you click them, as ⌘-clicks do, while you go back and forth between the page and the tabs it opened. Going to any other tab starts again right after the page.",
@@ -563,8 +571,8 @@ enum SettingsIndex {
               keys: ["tabs.doubleClickTitleBar"],
               words: ["double click", "double-click", "title bar", "titlebar", "zoom", "maximise", "maximize", "minimise", "minimize", "empty space", "new tab", "tab bar"], advanced: true, within: "tabs.click"),
         .init(id: "tabs.clearKeepsFront", group: "tabbar", icon: "trash.slash",
-              title: "Clear keeps the tab you're on", detail: "A first click on Clear closes the tabs behind it, a second click that one too",
-              more: "Clear, on the line over your tabs, leaves the tab on screen, or both halves of a split, and closes the other tabs that come and go. Click Clear again to close it too. ⇧⌘T brings back what a click closed.",
+              title: "Clear keeps the tab you're on", detail: "The first click keeps the tab on screen and any tabs you've picked",
+              more: "Clear, on the line over your tabs, leaves the tab on screen, both halves of a split, and tabs picked with ⌘- or ⇧-click. Click Clear again to close the remaining loose tabs. ⇧⌘T brings back what a click closed.",
               keys: ["tabs.clearKeepsFront"], words: ["clear", "close tabs", "keep active tab", "arc", "zen", "loose tabs"], advanced: true, within: "tabs.click"),
         .init(id: "tabs.tidy", group: "tabbar", icon: "sparkles",
               title: "Tidy tab titles", detail: "Apple Intelligence shortens long page titles to what the page is about",
@@ -574,6 +582,11 @@ enum SettingsIndex {
               title: "Same tabs in every window", detail: "Every window shows the same open tabs in a space",
               more: "A tab opened, closed, moved, grouped or renamed in one window is so in the others. Each window shows the page on its own, so the same tab can be open in two windows at once. Private tabs stay in their window, and closing a window leaves its tabs in the others.",
               keys: ["tabs.mirror"], words: ["mirror", "arc", "sync tabs", "shared tabs", "every window", "all windows", "same tabs", "windows"], advanced: true),
+        .init(id: "tabs.livePages", group: "tabwindows", icon: "macwindow.and.cursorarrow",
+              title: "Move the page to the window you're using", detail: "One live page for each tab, as in Arc, not one in each window",
+              more: "Pick a tab in another window and its page comes over as it was, without loading again: what you typed, where you'd scrolled, a video, a call or a peek over it. The window it left shows Showing in another window, with Bring here. Closing the window that has the page leaves it in another window on the same space. Pins too, between windows on the same space; a private pin stays in its window.",
+              keys: ["tabs.livePages"], words: ["arc", "live", "move page", "reload", "load again", "same page", "one page", "every window", "windows", "bring here", "call", "pin", "pinned"],
+              parent: "tabs.mirror", advanced: true, within: "tabs.mirror"),
 
         // Browsing
         .init(id: "search.engine", group: "search", icon: "magnifyingglass",
@@ -596,8 +609,9 @@ enum SettingsIndex {
               title: "Site shortcuts", detail: "A word before your search sends it to that site: \"yt cats\"",
               keys: ["search.keywords"], words: ["keyword", "bang"]),
         .init(id: "links.little", group: "links", icon: "rectangle.on.rectangle",
-              title: "Open links from other apps in a small window", detail: "A quick look you can close, or keep as a tab with Open in Search (⌘O)",
-              keys: ["links.little"], words: ["little arc", "mini window", "open in small window"]),
+              title: "Open links from other apps in", detail: "A quick look, or a tab in Search",
+              more: "A small window closes with Escape or becomes a tab with Open in Search (⌘O). A tab opens in the space your browser window shows. Space routing, the space chooser and reuse of open tabs still apply.",
+              keys: [Preferences.littleKey], words: ["little arc", "mini window", "external links", "browser tab", "last-used space"]),
         .init(id: "links.little.tabs", group: "links", icon: "arrow.right.square",
               title: "Go to a tab that has the page", detail: "A link from another app switches to that tab instead of opening the page again",
               keys: ["links.little.tabs"], words: ["switch to tab", "already open", "duplicate", "existing tab"], advanced: true),
@@ -682,7 +696,7 @@ enum SettingsIndex {
         .init(id: "spaces", group: "spaces", icon: "square.stack.3d.up",
               title: "Spaces", detail: "Separate sets of tabs, switched with ⌃1–⌃9 or a swipe",
               more: "Each space can be signed in where the others are or start afresh. Mission Control's own Control-1 to Control-9, if you turned them on, take those keys first.",
-              keys: ["spaces"], words: ["workspaces", "profiles"]),
+              keys: ["spaces"], words: ["workspaces", "profiles", "reorder", "order", "arrange"]),
         .init(id: "spaces.extras", group: "spaces", icon: "rectangle.3.group",
               title: "More for spaces", detail: "⌘1–⌘9, a button per space, asking where links go, and the same tab across spaces",
               kind: .wide, advanced: true),
@@ -992,7 +1006,7 @@ enum SettingsIndex {
               keys: ["launcher.inSearch"], words: ["hotkey", "global shortcut", "search focused", "in front", "everywhere", "launcher", "spotlight"], within: "launcher.on"),
         .init(id: "launcher.little", group: "anywhere", icon: "macwindow",
               title: "Open in a small window", detail: "Return opens the page in a small window over the app you're in, not in Search's window",
-              more: "As links from other apps can (Settings › General): a small window with the page and Open in Search, to read and close or to keep, off to the right of the screen. A page already open in a tab, picked from the list, still goes to its tab. With this on, the key brings the field up in Search too.",
+              more: "As links from other apps can (Settings › Browsing › Links): a small window with the page and Open in Search, to read and close or to keep, off to the right of the screen. A page already open in a tab, picked from the list, still goes to its tab. With this on, the key brings the field up in Search too.",
               keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on", advanced: true),
 
         // About
@@ -1191,6 +1205,8 @@ enum SettingsIndex {
         case "sidebar.icons.crossMiddle": return prefs.sidebar && (prefs.sideIcons || prefs.narrowsToIcons)
         case "address.width": return prefs.addressLine && !prefs.sidebar
         case "address.place": return prefs.addressLine && prefs.sidebar
+        case "address.floatingOnCommand": return prefs.addressLine
+        case "tabs.livePages": return prefs.mirrorsTabs
         case "tabs.clickKeepsName": return prefs.addressLine && !prefs.iconColumn && !prefs.tabClickRenames
         // A click that edits nothing, or edits the name, has no card to leave out.
         case "tabs.clickRenames": return !prefs.iconColumn
@@ -1214,7 +1230,7 @@ enum SettingsIndex {
         case "spaces.links", "links.ask", "spaces.buttons", "spaces.spread", "pins.sameTab": return prefs.usesSpaces
         case "spaces.dots": return prefs.showsSpaceButtons
         case "spaces.spreadPages": return prefs.usesSpaces && prefs.spreadDoor
-        case "tabs.frontBeside": return prefs.newTabPlace == .next
+        case "tabs.frontBeside", "tabs.newAfterCurrent": return prefs.newTabPlace == .next
         case "newtab.recent", "newtab.arc": return prefs.floatingNewTab
         case "mail.default": return prefs.webmail != .none
         case "links.peek.stays": return prefs.peeksLinks || prefs.pinsPeek
@@ -1249,6 +1265,8 @@ enum SettingsIndex {
         case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return BrowserLocalization.text("Only with titles in the column")
         case "sidebar.roomy.squares": return "Only with Roomier tabs on and titles in the column"
         case "extensions.atAddress": return "Only with the address in the column"
+        case "address.floatingOnCommand": return BrowserLocalization.text("Only with Always show the address bar on")
+        case "tabs.livePages": return BrowserLocalization.text("Only with Same tabs in every window on")
         case "tabs.liquid": return LiquidTab.available ? BrowserLocalization.text("Only with titles in the column, or the tabs across the top") : BrowserLocalization.text("Liquid Glass needs macOS 26")
         case "window.glass.style": return GlassStyle.liquidAvailable ? BrowserLocalization.text("Only with Glass on") : BrowserLocalization.text("Liquid Glass needs macOS 26")
         case "window.glass.clear", "window.glass.grain": return BrowserLocalization.text("With spaces on, in the space's menu › Colour…")
@@ -1263,7 +1281,7 @@ enum SettingsIndex {
         case "spaces.dots": return BrowserLocalization.text("Only with One button per space on")
         case "spaces.spreadPages": return BrowserLocalization.text("Only with Every space side by side on")
         case "sidebar.player": return BrowserLocalization.text("Only with titles in the sidebar")
-        case "tabs.frontBeside": return BrowserLocalization.text("Only with New tab position on After current")
+        case "tabs.frontBeside", "tabs.newAfterCurrent": return BrowserLocalization.text("Only with New tab position on After current")
         case "newtab.recent", "newtab.arc": return BrowserLocalization.text("Only with the new tab in a floating field")
         case "mail.default": return BrowserLocalization.text("Only with a webmail chosen for email links")
         case "links.peek.stays": return BrowserLocalization.text("Only when links or pins open peeks")
@@ -1528,6 +1546,7 @@ extension SettingsIndex {
             "swipe.taps": prefs.swipeTaps,
             "sites.scripts": prefs.userScripts,
             "tabs.newEveryTime": prefs.newTabEveryTime,
+            "tabs.newAfterCurrent": prefs.newTabAfterCurrent,
             "links.peek": prefs.peekChoice.rawValue,
             "media.click": prefs.autoplay.rawValue,
             "pages.120": prefs.fastPages.rawValue,
@@ -1540,6 +1559,7 @@ extension SettingsIndex {
             "tabs.privateWindow": prefs.privateTabsInSeparateWindow,
             "tabs.newPrivate": prefs.newTabsArePrivate,
             "tabs.mirror": prefs.mirrorsTabs,
+            "tabs.livePages": prefs.movesLivePages,
             "sidebar.slides": prefs.slidesColumn,
             "always": [
                 "splitView": prefs.splitView, "tabs.groups": prefs.usesTabGroups,
@@ -1576,6 +1596,9 @@ extension SettingsIndex {
         case "tabs.mirror":
             guard let on = value as? Bool else { return false }
             prefs.mirrorsTabs = on
+        case "tabs.livePages":
+            guard let on = value as? Bool else { return false }
+            prefs.movesLivePages = on
         case "pins.sameTab":
             guard let on = value as? Bool else { return false }
             prefs.pinsSameTab = on
@@ -1609,6 +1632,9 @@ extension SettingsIndex {
         case "tabs.newEveryTime":
             guard let on = value as? Bool else { return false }
             prefs.newTabEveryTime = on
+        case "tabs.newAfterCurrent":
+            guard let on = value as? Bool else { return false }
+            prefs.newTabAfterCurrent = on
         case "sidebar.slides":
             guard let on = value as? Bool else { return false }
             prefs.slidesColumn = on

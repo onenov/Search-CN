@@ -787,7 +787,7 @@ final class Bench {
                 return
             }
             guard let tab = find(request, in: browser) else { answer(missing(request)); return }
-            browser.select(tab)
+            browser.select(tab, taking: true)
             answer(describe(tab))
 
         case "text":
@@ -5910,7 +5910,7 @@ final class Bench {
                 }
             // The column let go at a width, as its edge is (sidebar.doorsUp).
             case "width": browser.prefs.sideWidth = CGFloat(request["width"] as? Double ?? Double(Metrics.side))
-            case "select": if let tab = find(request, in: browser) { browser.select(tab) }
+            case "select": if let tab = find(request, in: browser) { browser.select(tab, taking: true) }
             case "swipe":
                 // Two fingers along the column, a step every frame for the
                 // first eight, then let go: the next space coming in, as a
@@ -7039,7 +7039,7 @@ final class Bench {
             if request["opentab"] as? Bool == true, let tab = browser.active { browser.beginTabEdit(tab) }
             // The address kept in sight clicked: its field, in place, as
             // AddressLine's own click opens it.
-            if request["inline"] as? Bool == true, !browser.editing { browser.edit(); browser.inlineEdit = true }
+            if request["inline"] as? Bool == true, !browser.editing { browser.edit(inAddressLine: true) }
             // The tab's menu › Site Information… on the tab on screen.
             // `siteinfoid`: on that tab (a pin, say), as its own menu does.
             if request["siteinfo"] as? Bool == true,
@@ -7396,16 +7396,17 @@ final class Bench {
                 return
             }
             let side = request["side"] as? String ?? "left"
-            guard side == "left" || side == "right" else {
-                answer(["error": "split pair side must be left or right"])
+            guard let edge = TabSplit.Edge(rawValue: side) else {
+                answer(["error": "split pair side must be left, right, top or bottom"])
                 return
             }
-            browser.pair(dragged, with: target, onLeft: side == "left")
+            // "whole": on that edge of the whole split, as a drop on the page does.
+            browser.pair(dragged, with: target, on: edge, whole: request["whole"] as? Bool ?? false)
             reply()
 
         case "focus", "select":
             guard let page = tab() else { answer(["error": "split focus needs id"]); return }
-            if request["action"] as? String == "select" { browser.select(page) }
+            if request["action"] as? String == "select" { browser.select(page, taking: true) }
             else { browser.focusPane(page) }
             reply()
 
@@ -7543,7 +7544,12 @@ final class Bench {
             guard let root = browser.window?.contentView?.superview, let found = stage(in: root) else {
                 answer(["error": "no split stage in this window"]); return
             }
-            reply(["motion": found.motionNow, "dividers": found.dividerFrames])
+            if let index = request["drag"] as? Int, let to = request["to"] as? [Double], to.count == 2 {
+                found.dragDivider(index, to: CGPoint(x: to[0], y: to[1]))
+                found.layoutSubtreeIfNeeded()
+            }
+            reply(["motion": found.motionNow, "dividers": found.dividerFrames, "pages": found.pageFrames,
+                   "stage": [Double(found.bounds.width), Double(found.bounds.height)]])
         case "pose":
             // A card as a page's question would put up, with no page waiting
             // on it: a page that asks is held by WebKit until it is answered,
@@ -7576,7 +7582,7 @@ final class Bench {
             guard let pair = request["split"] as? String, let id = UUID(uuidString: pair),
                   let sizes = request["sizes"] as? [Double]
             else { answer(["error": "split sizes needs split UUID and sizes"]); return }
-            browser.setSplitSizes(id, sizes)
+            browser.setSplitSizes(id, sizes, across: request["across"] as? [Double])
             reply()
         case "moveIn":
             // A page's capsule › Move Left (by -1) or Move Right (by 1).
@@ -7667,6 +7673,11 @@ final class Bench {
                     "shy": tab.shy,
                     "bench": tab.bench,
                     "asleep": tab.asleep,
+                    // Its page in another window (Twins.takeLivePage), and
+                    // whether the picture of it is up under the word.
+                    "away": tab.away,
+                    "covered": tab.cover != nil,
+                    "pinned": tab.pin != nil,
                     "awakeReason": browser.awake(because: tab) ?? "",
                     "staysReason": browser.stays(because: tab) ?? "",
                     // How long it counts as left (Closing.swift), and when
@@ -7699,6 +7710,8 @@ final class Bench {
                     "tabs": pair.tabs.map { short($0) },
                     "sizes": pair.sizes,
                     "axis": pair.axis.rawValue,
+                    "lanes": pair.lanes,
+                    "across": pair.across,
                     "focused": short(pair.focused),
                 ] as [String: Any]
             },
@@ -7718,6 +7731,10 @@ final class Bench {
             "pins": browser.tabs.filter { $0.pin != nil }.map { Bench.short($0) },
             // Every pin kept as a row, drawn so or not (Tab.listed).
             "listed": browser.tabs.filter { $0.pin != nil && $0.listed }.map { Bench.short($0) },
+            // The pins as the column draws them: squares, and rows under them
+            // (a split pinned whole is rows, the rows on or off).
+            "squares": browser.squarePins.map { Bench.short($0) },
+            "pinRows": browser.listedPins.map { Bench.short($0) },
             // What ⇧⌘T would bring back, as its menu item says it.
             "reopenTitle": browser.reopenTitle,
             "ghosts": browser.ghosts.count,

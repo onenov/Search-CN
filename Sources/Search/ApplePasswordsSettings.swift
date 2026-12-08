@@ -64,14 +64,29 @@ struct ApplePasswordsCard: View {
                 .padding(.horizontal, 14)
                 .padding(.bottom, 12)
         case .paired:
-            Line(BrowserLocalization.text("Connected"), Self.connectedDetail(kept: apple.kept && prefs.appleStaysConnected, fillsPasswords: prefs.fillsPasswords)) {
-                Pill(BrowserLocalization.text("Disconnect")) { apple.disconnect() }
+            if apple.keptFromNextConnect {
+                // Stay connected turned on after this pairing was made: it
+                // still ends with Search, so the row says so, and offers the
+                // one way to keep it (reported by email, 8 Dec).
+                Line(BrowserLocalization.text("Connected"), Self.connectedDetail(kept: false, fromNextConnect: true, fillsPasswords: prefs.fillsPasswords)) {
+                    HStack(spacing: 6) {
+                        Pill(BrowserLocalization.text("Connect again")) { Task { await apple.reconnect() } }
+                        Pill(BrowserLocalization.text("Disconnect")) { apple.disconnect() }
+                    }
+                }
+            } else {
+                Line(BrowserLocalization.text("Connected"), Self.connectedDetail(kept: apple.kept && prefs.appleStaysConnected, fillsPasswords: prefs.fillsPasswords)) {
+                    Pill(BrowserLocalization.text("Disconnect")) { apple.disconnect() }
+                }
             }
         }
     }
 
-    static func connectedDetail(kept: Bool, fillsPasswords: Bool) -> String {
-        let duration = kept ? BrowserLocalization.text("Until you disconnect or restart your Mac") : BrowserLocalization.text("Until Search quits")
+    static func connectedDetail(kept: Bool, fromNextConnect: Bool = false, fillsPasswords: Bool) -> String {
+        let duration = kept ? BrowserLocalization.text("Until you disconnect or restart your Mac")
+            : fromNextConnect
+            ? BrowserLocalization.text("Until Search quits: this connection was made before Stay connected was on. Connect again once, with a new code, to stay connected after Search quits")
+            : BrowserLocalization.text("Until Search quits")
         let suggestions = fillsPasswords
             ? BrowserLocalization.text("Accounts show under sign-in boxes, marked Apple Passwords. macOS may ask for Touch ID before filling.")
             : fillPrompt

@@ -909,6 +909,12 @@ extension Browser {
     /// them, and nothing is woken.
     func arrivingRow(_ id: UUID) -> Parked {
         guard var row = parked[id] else { return Parked(tabs: [], active: nil) }
+        // Nothing in front: the blank tab it will open on (frontBlank).
+        if row.active == nil {
+            let blank = blankAhead(id)
+            row.tabs.append(blank)
+            row.active = blank.id
+        }
         // Only from rows in memory: asked for the pages of one that isn't,
         // reusablePins reads it from its file, and nothing is read for a
         // drawing. That row has no page open to draw.
@@ -922,22 +928,34 @@ extension Browser {
         return row
     }
 
+    /// Space `id`'s blank tab, the same one each time it is drawn.
+    func blankAhead(_ id: UUID) -> Tab {
+        if let tab = blanksAhead[id] { return tab }
+        let tab = Tab(configuration: Web.configuration(space: id))
+        blanksAhead[id] = tab
+        return tab
+    }
+
     /// The page in front of space `id`, put on the stage now (pageAhead),
     /// before the column has taken the space: woken if it sleeps, as the
     /// space would wake it. Not a pair of Split View: that one comes with
     /// the space.
     func showAhead(_ id: UUID) {
-        // Back to this space's own, on a swipe brought back short.
-        if id == spaceID {
+        // Its row as its rows are drawn on the way in: the same page for a
+        // pin every space shows. No row, nothing in front.
+        let row = id == spaceID ? nil : arrivingRow(id)
+        let front = row.flatMap { row in
+            row.active.flatMap { active in row.tabs.first { $0.id == active } } ?? row.tabs.first { $0.pin == nil }
+        }
+        // Back to this space's own, on a swipe brought back short; and a
+        // blank page for a blank page, drawn the same: the one on screen
+        // stays, its field with it.
+        if id == spaceID || front?.isBlank == true && active?.isBlank == true && activeSplit == nil {
             pageAhead = nil
             if let window, let active { PaneStage.stages.object(forKey: window)?.show(now: active, fading: true) }
             return
         }
-        // Its row as its rows are drawn on the way in: the same page for a
-        // pin every space shows. No row, nothing in front.
-        let row = arrivingRow(id)
-        let front = row.active.flatMap { active in row.tabs.first { $0.id == active } } ?? row.tabs.first { $0.pin == nil }
-        guard let front, !(prefs.splitView && row.splits.contains { $0.contains(front.id) }) else { return }
+        guard let row, let front, !(prefs.splitView && row.splits.contains { $0.contains(front.id) }) else { return }
         if !front.wake() { front.revive() }
         pageAhead = front
         if let window { PaneStage.stages.object(forKey: window)?.show(now: front, fading: true) }
@@ -2055,6 +2073,41 @@ enum Ask {
         }
     }
 
+    static func bookmarkTabs(_ count: Int, _ roots: [Bookmark], _ then: @escaping (String, Bookmark.ID?) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = BrowserLocalization.text("Bookmark All Tabs")
+        alert.informativeText = count == 1 ? BrowserLocalization.text("Save 1 tab in a new folder.") : BrowserLocalization.format("Save %1$@ tabs in a new folder.", String(count))
+
+        let field = NSTextField(frame: NSRect(x: 0, y: 34, width: 260, height: 24))
+        field.placeholderString = BrowserLocalization.text("Folder name")
+        field.stringValue = BrowserLocalization.text("Open Tabs")
+        field.setAccessibilityLabel(BrowserLocalization.text("Folder name"))
+
+        let destination = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 260, height: 26), pullsDown: false)
+        destination.setAccessibilityLabel(BrowserLocalization.text("Save in"))
+        destination.addItem(withTitle: BrowserLocalization.text("Top Level"))
+        for (node, depth) in Bookmarks.folders(roots) {
+            let item = NSMenuItem(title: node.title, action: nil, keyEquivalent: "")
+            item.indentationLevel = min(depth + 1, 15)
+            item.representedObject = node.id
+            destination.menu?.addItem(item)
+        }
+        destination.selectItem(at: 0)
+
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 58))
+        box.addSubview(field)
+        box.addSubview(destination)
+        alert.accessoryView = box
+        alert.addButton(withTitle: BrowserLocalization.text("Save"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
+        alert.window.initialFirstResponder = field
+        show(alert) { ok in
+            let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard ok, !name.isEmpty else { return }
+            then(name, destination.selectedItem?.representedObject as? Bookmark.ID)
+        }
+    }
+
     /// A new space's name, and whether it keeps the sign-ins the others
     /// have — for when the column isn't there to hold the card.
     static func newSpace(then: @escaping (String, Bool) -> Void, cancelled: @escaping () -> Void) {
@@ -2076,6 +2129,33 @@ enum Ask {
             let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
             guard ok, !name.isEmpty else { cancelled(); return }
             then(name, fresh.state != .on)
+        }
+    }
+
+    static func newBookmark(title: String, address: String, invalid: Bool, then: @escaping (String, String) -> Void) {
+        let alert = NSAlert()
+        alert.messageText = BrowserLocalization.text("New Bookmark")
+        if invalid { alert.informativeText = BrowserLocalization.text("Enter an address Search can open, such as https://example.com.") }
+
+        let nameField = NSTextField(frame: NSRect(x: 0, y: 32, width: 260, height: 24))
+        nameField.placeholderString = BrowserLocalization.text("Name (optional)")
+        nameField.stringValue = title
+        nameField.setAccessibilityLabel(BrowserLocalization.text("Name"))
+
+        let addressField = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        addressField.placeholderString = BrowserLocalization.text("Address")
+        addressField.stringValue = address
+        addressField.setAccessibilityLabel(BrowserLocalization.text("Address"))
+
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 56))
+        box.addSubview(nameField)
+        box.addSubview(addressField)
+        alert.accessoryView = box
+        alert.addButton(withTitle: BrowserLocalization.text("Save"))
+        alert.addButton(withTitle: BrowserLocalization.text("Cancel"))
+        alert.window.initialFirstResponder = invalid ? addressField : nameField
+        show(alert) { ok in
+            if ok { then(nameField.stringValue, addressField.stringValue) }
         }
     }
 

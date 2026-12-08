@@ -50,9 +50,10 @@ struct HistoryPanel: View {
     /// Which history Clear takes: nil for every space's, as Safari's All
     /// Profiles; shown only when a signed-out space keeps one of its own.
     @State private var clearsIn: UUID?
-    /// How far back Clear History reaches (the last hour, today, today and
-    /// yesterday, or all history — #1835).
+    /// How far back Clear History reaches (History.Span — #1835).
     @State private var clearsSpan: History.Span = .all
+    /// The date and time Custom… clears from, initially the start of today.
+    @State private var customStart = Calendar.current.startOfDay(for: Date())
     private var clearing: Bool { browser.recallMode == .clearing }
 
     var body: some View {
@@ -154,26 +155,36 @@ struct HistoryPanel: View {
             Card {
                 Line(BrowserLocalization.text("History"), historyDetail) {
                     let scopes = browser.historyScopes
-                    if !scopes.isEmpty {
-                        Picker("", selection: $clearsIn) {
-                            Text(BrowserLocalization.text("All Spaces")).tag(UUID?.none)
-                            ForEach(scopes, id: \.space) { Text($0.name).tag(UUID?.some($0.space)) }
+                    VStack(alignment: .trailing, spacing: 8) {
+                        HStack {
+                            if !scopes.isEmpty {
+                                Picker(BrowserLocalization.text("History scope"), selection: $clearsIn) {
+                                    Text(BrowserLocalization.text("All Spaces")).tag(UUID?.none)
+                                    ForEach(scopes, id: \.space) { Text($0.name).tag(UUID?.some($0.space)) }
+                                }
+                                .labelsHidden()
+                                .pickerStyle(.menu)
+                                .fixedSize()
+                            }
+                            Picker(BrowserLocalization.text("Time range"), selection: $clearsSpan) {
+                                ForEach(History.Span.allCases) { span in
+                                    Text(BrowserLocalization.text(span.title)).tag(span)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .fixedSize()
                         }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .fixedSize()
-                    }
-                    Picker("", selection: $clearsSpan) {
-                        ForEach(History.Span.allCases) { span in
-                            Text(BrowserLocalization.text(span.title)).tag(span)
+                        if clearsSpan == .custom {
+                            DatePicker(BrowserLocalization.text("Start date and time"), selection: $customStart, in: ...Date(),
+                                       displayedComponents: [.date, .hourAndMinute])
+                                .labelsHidden()
+                                .fixedSize()
                         }
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .fixedSize()
                     Pill(BrowserLocalization.text("Clear")) {
                         browser.clearHistory(in: scopes.contains { $0.space == clearsIn } ? clearsIn : nil,
-                                             span: clearsSpan)
+                                             span: clearsSpan, since: clearsSpan == .custom ? customStart : nil)
                         clearsIn = nil
                         refresh()
                         withAnimation(Motion.settle) { browser.recallMode = .history }
@@ -198,18 +209,20 @@ struct HistoryPanel: View {
 
     private var historyDetail: String {
         let scope = clearsIn.flatMap { id in browser.historyScopes.first(where: { $0.space == id })?.name }
-        switch (clearsSpan, scope) {
-        case (.all, nil): return BrowserLocalization.text("Everywhere you have been")
-        case (.all, let name?): return "Where you have been in \(name)"
-        // History keeps one record per page, with its last visit: a page
-        // visited before and again in the range goes whole.
-        case (.lastHour, nil): return BrowserLocalization.text("Pages visited in the last hour, and their earlier visits")
-        case (.lastHour, let name?): return "Pages visited in \(name) in the last hour, and their earlier visits"
-        case (.today, nil): return BrowserLocalization.text("Pages visited today, and their earlier visits")
-        case (.today, let name?): return "Pages visited in \(name) today, and their earlier visits"
-        case (.todayAndYesterday, nil): return BrowserLocalization.text("Pages visited today and yesterday, and their earlier visits")
-        case (.todayAndYesterday, let name?): return "Pages visited in \(name) today and yesterday, and their earlier visits"
+        let period: String
+        switch clearsSpan {
+        case .lastHour: period = BrowserLocalization.text("in the last hour")
+        case .today: period = BrowserLocalization.text("today")
+        case .todayAndYesterday: period = BrowserLocalization.text("today and yesterday")
+        case .lastDay: period = BrowserLocalization.text("in the last 24 hours")
+        case .lastWeek: period = BrowserLocalization.text("in the last 7 days")
+        case .lastMonth: period = BrowserLocalization.text("in the last 30 days")
+        case .all: return scope == nil ? BrowserLocalization.text("Everywhere you have been") : BrowserLocalization.format("Where you have been in %1$@", scope ?? "")
+        case .custom: period = BrowserLocalization.format("since %1$@", customStart.formatted(date: .abbreviated, time: .shortened))
         }
+        // History keeps one record per page: a page visited again in the range goes whole.
+        if let scope { return BrowserLocalization.format("Pages visited in %1$@ %2$@, and their earlier visits", scope, period) }
+        return BrowserLocalization.format("Pages visited %1$@, and their earlier visits", period)
     }
 
     private func refresh() {
