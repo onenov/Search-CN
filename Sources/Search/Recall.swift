@@ -134,6 +134,7 @@ struct HistoryPanel: View {
                         .font(.system(size: 12))
                         .foregroundStyle(Palette.muted)
                     Spacer()
+                    Pill(BrowserLocalization.text("Export…")) { browser.exportHistory() }
                     Pill(BrowserLocalization.text("Clear…")) { withAnimation(Motion.settle) { browser.recallMode = .clearing } }
                 }
             }

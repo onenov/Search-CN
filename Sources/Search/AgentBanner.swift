@@ -24,13 +24,13 @@ struct AgentBar: View {
     var body: some View {
         Group {
             // Which window it asked in is the session's to say, once it has
-            // said hello: watched there, not here.
-            if let session = agents.session {
+            // said hello: watched there, not here. One question at a time.
+            ForEach(agents.sessions) { session in
                 AgentSessionBar(session: session, browser: browser)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(Motion.settle, value: agents.session?.id)
+        .animation(Motion.settle, value: agents.sessions.map(\.id))
     }
 }
 
@@ -48,16 +48,25 @@ private struct AgentSessionBar: View {
 /// Connected, in the chrome: a card at the foot of the column, drawn as
 /// "Update ready" is (`.row`), a mark there when the column is icons only
 /// (`.icon`), or a pill at the far end of the strip, as the update's
-/// (`.door`). Each with Stop.
+/// (`.door`). One for each agent allowed in the window, each with the Stop
+/// for that agent alone.
 struct AgentStatus: View {
     enum Style { case row, icon, door }
     @ObservedObject var browser: Browser
     let style: Style
+    /// Between one agent's and the next's.
+    var spacing: CGFloat = 2
     @ObservedObject private var agents = AgentControl.shared
 
     var body: some View {
-        if let session = agents.session, session.browser === browser {
-            AgentStatusFace(session: session, style: style, prefs: browser.prefs)
+        let shown = agents.shown(in: browser)
+        if !shown.isEmpty {
+            let faces = ForEach(shown) { AgentStatusFace(session: $0, style: style, prefs: browser.prefs) }
+            if style == .door {
+                HStack(spacing: spacing) { faces }
+            } else {
+                VStack(spacing: spacing) { faces }
+            }
         }
     }
 
@@ -77,13 +86,13 @@ private struct AgentStatusFace: View {
         if session.consent.state == .allowed {
             switch style {
             case .icon:
-                Button { AgentControl.shared.stopSession() } label: {
+                Button { AgentControl.shared.stopSession(session) } label: {
                     Image(systemName: "stop.circle")
                         .font(.system(size: 13))
                         .foregroundStyle(Palette.muted)
                         .frame(width: 28, height: 28)
                         .contentShape(Rectangle())
-                        .background(ClickSpot { AgentControl.shared.stopButton = $0 })
+                        .background(ClickSpot { [session] in session.stopButton = $0 })
                 }
                 .buttonStyle(.plain)
                 .shortcutHelp(BrowserLocalization.format("%1$@. Click to stop it.", "\(AgentWords.short(session))"), "file.stopAgent")
@@ -100,8 +109,8 @@ private struct AgentStatusFace: View {
     }
 
     private var stop: some View {
-        CardButton(title: BrowserLocalization.text("Stop"), act: { AgentControl.shared.stopSession() }) {
-            ClickSpot { AgentControl.shared.stopButton = $0 }
+        CardButton(title: BrowserLocalization.text("Stop"), act: { [session] in AgentControl.shared.stopSession(session) }) {
+            ClickSpot { [session] in session.stopButton = $0 }
         }
         .shortcutHelp(BrowserLocalization.text("Disconnect it. Its tabs stay where they are."), "file.stopAgent")
     }
@@ -146,7 +155,7 @@ private struct AgentStatusFace: View {
         )
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
         .onHover { hovering = $0 }
-        .help(AgentWords.short(session) + ". Stop disconnects it; its tabs stay.")
+        .help(AgentWords.short(session) + BrowserLocalization.text(". Stop disconnects it; its tabs stay."))
         .animation(Motion.quick, value: hovering)
     }
 
@@ -183,7 +192,7 @@ private struct AgentStatusFace: View {
         .contentShape(Capsule())
         .fixedSize()
         .onHover { hovering = $0 }
-        .help(AgentWords.short(session) + ". Stop disconnects it; its tabs stay.")
+        .help(AgentWords.short(session) + BrowserLocalization.text(". Stop disconnects it; its tabs stay."))
         .animation(Motion.quick, value: hovering)
     }
 }
@@ -205,7 +214,7 @@ struct AgentMark: View {
                 .background(Circle().fill(Palette.ground))
                 .offset(x: 3, y: 3)
                 .allowsHitTesting(false)
-                .help("A coding agent is working in this tab")
+                .help(BrowserLocalization.text("A coding agent is working in this tab"))
                 .transition(.opacity)
         } else if tab.agent {
             Circle()
@@ -220,16 +229,18 @@ struct AgentMark: View {
     }
 }
 
-/// File › Stop Agent: there while one is connected.
+/// File › Stop Agent: there while one is connected, and stopping every
+/// one when there are several; each card's or pill's Stop is for its own.
 struct StopAgentMenuItem: View {
     @ObservedObject private var agents = AgentControl.shared
 
     var body: some View {
-        Button(agents.shownIn == nil ? BrowserLocalization.text("Stop Agent") : String(format: BrowserLocalization.text("Stop %@"), agents.session?.client ?? BrowserLocalization.text("Agent"))) {
+        let allowed = agents.allowed
+        Button(allowed.count > 1 ? BrowserLocalization.text("Stop All Agents") : String(format: BrowserLocalization.text("Stop %@"), allowed.first?.client ?? BrowserLocalization.text("Agent"))) {
             AgentControl.shared.stopSession()
         }
         .shortcut("file.stopAgent")
-        .disabled(agents.shownIn == nil)
+        .disabled(allowed.isEmpty)
     }
 }
 
@@ -304,15 +315,26 @@ struct AgentQuestion: View {
             }
             HStack(spacing: 12) {
                 Spacer(minLength: 8)
-                Button { AgentControl.shared.answer(allow: false, event: NSApp.currentEvent) } label: {
-                    Text("Don't Allow")
+                // This one and every agent waiting its turn, and nobody new
+                // for a few seconds: always there, for a client that asks
+                // again each time it is told no.
+                Button { AgentControl.shared.answer(session, allow: false, all: true, event: NSApp.currentEvent) } label: {
+                    Text(BrowserLocalization.text("Don't Allow All"))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                        .background(ClickSpot { AgentControl.shared.refuseAllButton = $0 })
+                }
+                .help(BrowserLocalization.text("Refuse this agent and every one waiting to ask, and take no new ones for a few seconds."))
+                Button { AgentControl.shared.answer(session, allow: false, event: NSApp.currentEvent) } label: {
+                    Text(BrowserLocalization.text("Don't Allow"))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 6)
                         .contentShape(Rectangle())
                         .background(ClickSpot { AgentControl.shared.refuseButton = $0 })
                 }
-                Button { AgentControl.shared.answer(allow: true, event: NSApp.currentEvent) } label: {
-                    Text("Allow")
+                Button { AgentControl.shared.answer(session, allow: true, event: NSApp.currentEvent) } label: {
+                    Text(BrowserLocalization.text("Allow"))
                         .foregroundStyle(Palette.ground)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -334,7 +356,7 @@ struct AgentQuestion: View {
 
     private var alwaysHelp: String {
         guard let launcher = session.launcher else { return "" }
-        return "Next time, if it is started by \(launcher.name), signed by \(launcher.who), and calls itself “\(session.client)”, "
+        return BrowserLocalization.format("Next time, if it is started by %1$@, signed by %2$@, and calls itself “%3$@”, ", launcher.name, launcher.who, session.client)
             + BrowserLocalization.text("it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. ")
             + BrowserLocalization.text("Stop shows as ever, and stopping it asks again next time. Forget it in Settings › About › Developer.")
     }
