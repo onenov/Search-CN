@@ -3115,3 +3115,17 @@
 "Pull request closed" = "拉取请求已关闭";
 "Next time, if it is started by %1$@, signed by %2$@, and calls itself “%3$@”, " = "下次由 %1$@ 启动、由 %2$@ 签名且自称“%3$@”时，";
 "it is let in without asking, for 30 days at most and 7 after it was last used, seeing only its own tabs. " = "将自动允许连接，仅可查看自己的标签页。授权最长有效 30 天，连续 7 天未使用也会失效。";
+"The bookmarks bar is under the tabs across the top again." = "书签栏已恢复到顶部标签页下方。";
+"With only the site in the address bar, the site stays in the middle." = "地址栏仅显示网站名称时，文字会保持居中。";
+"Bookmarks bar back in place" = "书签栏回到原位";
+"With the tabs across the top, the bookmarks bar sits under them again instead of covering them." = "使用顶部标签页时，书签栏会显示在标签页下方，不再遮挡标签页。";
+"In full screen too" = "全屏模式同样适用";
+"The tabs and the window's buttons stay clickable, in a window and in full screen." = "无论窗口还是全屏模式，标签页和窗口按钮都能正常点按。";
+"The site stays centred" = "网站名称保持居中";
+"With Show only the site in the address bar, the site no longer slides right or gets cut off." = "开启“地址栏仅显示网站名称”后，文字不再右移或被截断。";
+"Thanks" = "致谢";
+"To everyone who wrote in about the bookmarks bar and sent a fix." = "感谢所有反馈书签栏问题和提供修复方案的用户。";
+"13 December 2026" = "2026 年 12 月 13 日";
+"The bookmarks bar back under the tabs across the top." = "书签栏已恢复到顶部标签页下方。";
+"The bookmarks bar covering the tabs across the top and the window's buttons since 1.0.27." = "修复了从 1.0.27 起书签栏遮挡顶部标签页和窗口按钮的问题。";
+"With only the site in the address bar, the site pushed right and cut off at the bar's end." = "修复了仅显示网站名称时，文字移到地址栏右侧并被截断的问题。";
