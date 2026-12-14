@@ -119,10 +119,11 @@ extension Browser {
     /// in Safari and Chrome: over the tab in front, a prompt() asking for a
     /// password would pass for that page's. A tab closed first gets the
     /// answer a dismissed dialog gives. A peek hidden behind another tab
-    /// (see peekInFront) waits the same way, until it is in front again.
+    /// (see peekInFront), or waiting on a tab that isn't in front, waits the
+    /// same way, until it is in front again.
     @discardableResult
     func ask(from webView: WKWebView, travels: Bool = false, show: @escaping () -> Void, drop: @escaping () -> Void) -> HeldQuestion? {
-        let known = tabs + parkedTabs + [peekTab].compactMap { $0 }
+        let known = tabs + parkedTabs + allPeekPages
         // Questions from tabs that have gone some other way than close(_:).
         for id in heldDialogs.keys where !known.contains(where: { $0.id == id }) {
             heldDialogs.removeValue(forKey: id)?.forEach { $0.dismiss() }
@@ -164,14 +165,30 @@ extension Browser {
         initiatedByFrame frame: WKFrameInfo,
         completionHandler: @escaping () -> Void
     ) {
+        // WebKit runs a page and the pages it opened in one process, and an
+        // alert waiting for its answer stops every page in it: Google Meet,
+        // joined from Calendar's Join button, froze, picture and sound, at
+        // Calendar's reminder, held until you went to Calendar's tab. An
+        // alert has no answer to give, so with a call in its process the
+        // page goes on at once; its message is still shown as before.
+        let answered = Dialogs.stopsCall(process: WebProcess.id(of: webView), calls: Self.callProcesses)
+        if answered { completionHandler() }
+        let done: () -> Void = answered ? {} : completionHandler
         if let tab = paneAsking(webView) {
-            return askInPane(tab, frame: frame, message: message, kind: .alert) { _, _ in completionHandler() }
+            return askInPane(tab, frame: frame, message: message, kind: .alert) { _, _ in done() }
         }
         ask(from: webView, travels: true, show: {
             let alert = Dialogs.alert(from: frame, saying: message)
             alert.addButton(withTitle: BrowserLocalization.text("OK"))
-            Dialogs.show(alert, over: webView) { _ in completionHandler() }
-        }, drop: completionHandler)
+            Dialogs.show(alert, over: webView) { _ in done() }
+        }, drop: done)
+    }
+
+    /// The WebKit processes of the pages on a call (Tab.onCall), in every
+    /// window: a page opened from another window's tab can share its process.
+    static var callProcesses: [pid_t] {
+        Browsers.all.flatMap { $0.tabs + $0.parkedTabs + [$0.peekTab].compactMap { $0 } }
+            .filter(\.onCall).compactMap { $0.built.flatMap(WebProcess.id) }
     }
 
     func webView(
@@ -502,8 +519,13 @@ extension Browser {
         cancelDisplay(for: webView)
         if let asking = certificateTab(for: webView) { dropCertificateAsks(for: asking.id) }
         if let any = anyTab(for: webView) { clearPictureInPicture(for: any) }
-        guard let tab = tab(for: webView) else { return }
+        // A peek's, a small window's and another space's page too
+        // (popupTab), not only this space's row, or those stayed white.
+        guard let tab = popupTab(for: webView) else { return }
         dropQuestions(for: tab.id)
+        // Questions held for when it's shown went with the page; shown later,
+        // a dead page's confirm() would come up over the reloaded one.
+        heldDialogs.removeValue(forKey: tab.id)?.forEach { $0.dismiss() }
         let host = tab.address?.host() ?? ""
         // An extension's page shares its process with the extension's
         // worker: its ports to apps on the Mac went with it.
@@ -513,8 +535,14 @@ extension Browser {
         // On screen, either half of a pair: straight back, a reload beats a
         // white page with a button on it — unless it keeps dying (see
         // recoverFromCrash). Behind another tab: the moment you come back to it.
+        // A small window is on screen whenever it's open, and a peek whenever
+        // it isn't hidden behind another tab (peekInFront) or waiting on its
+        // tab (parkedPeeks); followPeek brings either back when it's in front.
+        let onScreen = visibleTabIDs.contains(tab.id)
+            || (anyTab(for: webView) == nil && (tab === peekTab ? peekInFront
+                                                : !parkedPeeks.values.contains { $0 === tab }))
         let outcome: String
-        if visibleTabIDs.contains(tab.id), !tab.isBlank {
+        if onScreen, !tab.isBlank {
             outcome = tab.recoverFromCrash(end) ? "loaded again" : "kept dying, left for Try again"
         } else {
             tab.stale = true
@@ -525,6 +553,14 @@ extension Browser {
 }
 
 enum Dialogs {
+    /// Whether a page waiting on an alert would stop a call: one of the
+    /// pages on a call runs in its WebKit process. A page with no process to
+    /// name stops nothing that can be told.
+    static func stopsCall(process: pid_t?, calls: [pid_t]) -> Bool {
+        guard let process else { return false }
+        return calls.contains(process)
+    }
+
     /// Bad certificates that were accepted, each with its site, for this
     /// launch only. See `excuse`.
     static var excused = Set<String>()

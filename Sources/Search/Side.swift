@@ -172,6 +172,11 @@ struct SideBar: View {
     /// Back, forward and reload in a row of their own under the lights: the
     /// column too narrow for them beside the lights (SideBar.helmBelow).
     private var helmBelow: Bool { !icons && SideBar.helmBelow(width, lightsAway: browser.lightsAway, prefs: prefs) }
+    /// Back, forward and reload spaced out across the lights' row, in full
+    /// screen (SideBar.spreadsUp).
+    private var spreadUp: Bool {
+        SideBar.spreadsUp(width, lightsAway: browser.lightsAway, fold: fold, doorsTop: doorsTop, prefs: prefs)
+    }
     /// What of the lights' row back, forward and reload take: nothing, gone
     /// down to their own row.
     private var rowHelm: CGFloat { helmBelow ? 0 : Metrics.helm(prefs) }
@@ -247,6 +252,19 @@ struct SideBar: View {
     @MainActor static func helmBelow(_ width: CGFloat, lightsAway: Bool, prefs: Preferences) -> Bool {
         let doors = Metrics.helmDoors(prefs)
         return !lightsAway && doors > 0 && width - 20 - doors < lightsBeside
+    }
+    /// Whether back, forward and reload space out across the lights' row
+    /// when Settings asks (#2335), as they do across their own row under the
+    /// lights. Only in full screen, where the lights are gone and the doors
+    /// keep that row rather than go down, and as narrow as the column is
+    /// where beside the lights they would. Not with the fold door at the
+    /// row's start, Buttons at the top's buttons at its end, or the doors
+    /// up above the page with the address: the row isn't theirs to share
+    /// out then. Narrower than the fold door fits (folds), it gives way, and
+    /// they spread.
+    @MainActor static func spreadsUp(_ width: CGFloat, lightsAway: Bool, fold: Bool, doorsTop: Bool, prefs: Preferences) -> Bool {
+        prefs.evenHelm && lightsAway && !prefs.toolbar && !fold && !doorsTop
+            && helmBelow(width, lightsAway: false, prefs: prefs)
     }
     /// Back, forward and reload's doors as the lights' row has them: none
     /// when they have gone down under it.
@@ -360,8 +378,8 @@ struct SideBar: View {
                         // Gone up to the row above the page, with the address,
                         // or down to its own row under the lights: it fades
                         // between the two as the rows move.
-                        if !prefs.toolbar, !helmBelow { Helm(browser: browser).transition(.opacity) }
-                        Spacer(minLength: 0)
+                        if !prefs.toolbar, !helmBelow { Helm(browser: browser, spread: spreadUp).transition(.opacity) }
+                        if !spreadUp { Spacer(minLength: 0) }
                     }
                     .frame(height: Metrics.strip)
                     // The fold door coming and going, and the room the lights
@@ -369,6 +387,11 @@ struct SideBar: View {
                     // went at once and the lights with it, a step under a
                     // pointer that was still moving.
                     .animation(Motion.glide, value: fold)
+                    // In full screen, the doors spreading out across the
+                    // row as the edge is pulled under 176, or past where the
+                    // fold door gives way, and back, on the same glide: at
+                    // once, reload jumped half the row under the pointer.
+                    .animation(Motion.glide, value: spreadUp)
                     // At the column's far end, fading out as the foot rises,
                     // and back (settleDoors). Laid over the row, the width
                     // let go at, not the one held: sized to the edge as it
@@ -388,8 +411,10 @@ struct SideBar: View {
                     // rows' first edge, as a narrow toolbar wraps.
                     if helmBelow {
                         HStack(spacing: 0) {
-                            Helm(browser: browser)
-                            Spacer(minLength: 0)
+                            // Or, when Settings asks, each in an equal share
+                            // of the row, over the pinned squares (#2335).
+                            Helm(browser: browser, spread: prefs.evenHelm)
+                            if !prefs.evenHelm { Spacer(minLength: 0) }
                         }
                         .frame(height: SideBar.helmRow, alignment: .top)
                         // In from under the lights, as the rows make room.
@@ -399,7 +424,7 @@ struct SideBar: View {
                     // not above the page (Toolbar).
                     if prefs.addressLine && !prefs.toolbar {
                         let atAddress = prefs.extensionsAtAddressShown
-                        AddressLine(browser: browser, height: prefs.sideRow,
+                        AddressLine(browser: browser, height: prefs.sideRow, towardsWindow: false,
                                     trailing: atAddress ? AnyView(ExtensionsAtAddress(browser: browser, width: width - 20,
                                                                                      beside: true, shown: inColumn || onEdge || browser.folded)) : nil)
                             .padding(.bottom, 6)
@@ -2436,7 +2461,7 @@ private struct SideFoot: View {
                 HStack(spacing: 2) {
                 if prefs.showsProfileDoor { ProfileBadge(browser: browser) }
                 if browser.showsSpaces && !buttonsShown { SpaceDot(browser: browser) }
-                if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live) }
+                if !prefs.toolbar { ExtensionSlot(browser: browser, edge: prefs.sidePosition == .right ? .leading : .trailing, room: prefs.extensionsAtAddressShown ? 0 : room, puzzle: !prefs.hidesExtensionsDoor, live: live, rows: 2) }
                 if !prefs.hidesBookmarksDoor { BookmarkDoor(browser: browser, arrowEdge: prefs.sidePosition == .right ? .leading : .trailing) }
                 if buttonsShown { SpaceButtons(browser: browser, squeezes: true) }
                 // Only while a download is running, and a moment after.
@@ -2713,7 +2738,7 @@ private struct PinSquare: View, Equatable {
         lettering = browser.editingPin == tab.id
         selected = browser.selectedTabIDs.contains(tab.id)
         pickedAmongOthers = browser.isPickedAmongOthers(tab)
-        peek = browser.peekFrom == tab.id ? browser.peekTab : nil
+        peek = browser.peekPage(for: tab)
         let found = pair ?? browser.split(for: tab).map { split in
             (split, split.tabs.compactMap { id in browser.tabs.first { $0.id == id } })
         }
@@ -2839,12 +2864,6 @@ private struct PinSquare: View, Equatable {
             }
         }
         .animation(Motion.quick, value: peek?.id)
-        // Its page plays sound, or was muted: the icons-only tile's speaker,
-        // in the same corner, a press muting it (idea 1328).
-        .overlay(alignment: .bottomTrailing) {
-            if CornerSpeaker.shows(for: tab), !lettering { CornerSpeaker(tab: tab) }
-        }
-        .animation(Motion.quick, value: CornerSpeaker.shows(for: tab))
         .contentShape(RoundedRectangle(cornerRadius: scale * 9 / 34, style: .continuous))
         .modifier(TabPress(enabled: !lettering && !pickedAmongOthers, active: live, selected: $selectedOnPress, again: { opened in
             // A double-click: home, from this square or another (PinDouble).
@@ -2864,6 +2883,14 @@ private struct PinSquare: View, Equatable {
             browser.select(tab, taking: true)
         })
         .modifier(ModifiedTabClick(browser: browser, tab: tab, allowsOptionActions: !lettering))
+        // Its page plays sound, or was muted: the icons-only tile's speaker,
+        // in the square's bottom corner, above the square's own gestures
+        // (idea 1328): a press on the speaker mutes and does nothing else —
+        // it used to take the page from the pin you were on as well.
+        .overlay(alignment: .bottomTrailing) {
+            if CornerSpeaker.shows(for: tab), !lettering { CornerSpeaker(tab: tab) }
+        }
+        .animation(Motion.quick, value: CornerSpeaker.shows(for: tab))
         // Put down, like ⌘W: close() is what knows a pin isn't removed.
         .overlay { MiddleClick { browser.close(tab) } }
         .onHover { on in
@@ -3007,7 +3034,7 @@ private struct SideRow: View, Equatable {
         editing = interactive && browser.editingTab == tab.id
         selected = browser.selectedTabIDs.contains(tab.id)
         pickedAmongOthers = browser.isPickedAmongOthers(tab)
-        peek = browser.peekFrom == tab.id ? browser.peekTab : nil
+        peek = browser.peekPage(for: tab)
         refusals = browser.refusals
         // Another space's row in the map says itself: the browser knows
         // only this space's groups.
@@ -3031,16 +3058,14 @@ private struct SideRow: View, Equatable {
     /// rested here (Settings › Tabs › Memory).
     @State private var memory: String?
 
-    /// The ring or the speaker, which stay for as long as the page loads or
-    /// plays (or is muted) and so keep a place of their own at the end of the
-    /// row. The cross is only there under the pointer, and takes none.
-    private var status: Bool { !editing && (nav.loading || speaker) }
-    /// The speaker, which can be pressed, and so steps in beside the cross
-    /// under the pointer rather than hiding beneath it as the ring does.
-    private var speaker: Bool { !nav.loading && (tab.noisy || tab.muted) }
-    /// A pinned row with a peek opened from it: the peek's icon at its end,
-    /// as on a square's corner.
-    private var peeking: Bool { !editing && tab.pin != nil && peek != nil }
+    /// The ring, which stays for as long as the page loads and so keeps a
+    /// place of its own at the end of the row. The cross is only there under
+    /// the pointer, and takes none. A speaker is a corner on the mark
+    /// (CornerSpeaker), out of the row's way.
+    private var status: Bool { !editing && nav.loading }
+    /// A row with a peek opened from it: the peek's icon at its end, as on
+    /// a square's corner.
+    private var peeking: Bool { !editing && peek != nil }
     /// Where the page is, said on the row you're on (Settings › Tabs › Show
     /// the address on the tab you're on).
     private var rest: AtRest? { live && !editing ? AtRest.said(tab.restAddress, always: prefs.showsAddress) : nil }
@@ -3049,8 +3074,8 @@ private struct SideRow: View, Equatable {
     /// Its cross, which deletes it (idea 1453), still has something to do.
     private var closable: Bool { RowCross.shows(pinned: tab.pin != nil, asleep: tab.asleep, deletes: prefs.pinCrossDeletes) }
     /// Keep the badge before the hover mask. A number has its own trailing
-    /// padding, and a loading ring or speaker disables the mask. A peek
-    /// reserves its 16 points, the 8-point gap and 7-point row inset.
+    /// padding, and a loading ring disables the mask. A peek reserves its 16
+    /// points, the 8-point gap and 7-point row inset.
     private static let crossFade: CGFloat = 16
     private static let crossEnd: CGFloat = 26
     private var badgeClearance: CGFloat {
@@ -3103,8 +3128,16 @@ private struct SideRow: View, Equatable {
                              dim: putAway || dim, contrast: prefs.highContrastText)
                             .modifier(SleepMoon(visible: interactive && tab.showsSleepMoon))
                             // A coding agent at work here: a dot on the
-                            // icon's corner, the row as it was.
-                            .overlay(alignment: .bottomTrailing) { AgentMark(tab: tab) }
+                            // icon's corner, the row as it was. A speaker
+                            // takes that corner while the page plays, as it
+                            // does on a pinned square (CornerSpeaker).
+                            .overlay(alignment: .bottomTrailing) {
+                                if interactive, CornerSpeaker.shows(for: tab) {
+                                    CornerSpeaker(tab: tab, size: 11)
+                                } else {
+                                    AgentMark(tab: tab)
+                                }
+                            }
                             // A pinned row away from its page: the icon takes
                             // it back (PinIconHome).
                             .modifier(PinIconHome(browser: browser, tab: tab, enabled: interactive))
@@ -3166,14 +3199,15 @@ private struct SideRow: View, Equatable {
             .padding(.trailing, status || peeking ? 0 : 10)
             .frame(height: prefs.sideRow)
             .contentShape(Rectangle())
-            .modifier(TabPress(enabled: interactive && !editing && !pickedAmongOthers, active: live, selected: $selectedOnPress, pressing: $pressed) {
+            .modifier(TabPress(enabled: interactive && !editing && !pickedAmongOthers, active: live, selected: $selectedOnPress,
+                               pressing: $pressed, standsAside: { CornerSpeaker.hovered.contains(tab.id) }) {
                 browser.clearTabSelection()
                 browser.select(tab, taking: true)
             })
 
             if peeking, let page = peek {
                 // Under the pointer the cross takes its place, unless the
-                // ring or the speaker already holds the end of the row.
+                // ring already holds the end of the row.
                 PeekBadge(page: page, size: 16)
                     .opacity(hovering && !status ? 0 : 1)
             }
@@ -3184,18 +3218,12 @@ private struct SideRow: View, Equatable {
             }
 
             if status {
-                ZStack {
-                    if nav.loading {
-                        Ring().transition(.opacity)
-                    } else {
-                        Speaker(tab: tab).transition(.opacity)
-                    }
-                }
-                .frame(width: 15, height: 15)
-                // The cross takes this place while the pointer is here; the
-                // speaker moves one place in, clear of the cross's reach.
-                .opacity(hovering && !speaker ? 0 : 1)
-                .padding(.trailing, hovering && speaker ? 23 : 0)
+                // The ring while the page is still coming; the cross takes
+                // its place under the pointer.
+                Ring()
+                    .transition(.opacity)
+                    .frame(width: 15, height: 15)
+                    .opacity(hovering ? 0 : 1)
             }
         }
         .padding(.trailing, status || peeking ? 7 : 0)
@@ -3245,7 +3273,6 @@ private struct SideRow: View, Equatable {
             }
         }
         .animation(Motion.quick, value: nav.loading)
-        .animation(Motion.quick, value: speaker)
         .animation(Motion.quick, value: tab.blockedPopups.isEmpty)
         .animation(Motion.quick, value: tab.translation == nil)
         .animation(Motion.quick, value: peeking)
@@ -3260,7 +3287,7 @@ private struct SideRow: View, Equatable {
         .modifier(Shake(travel: shake))
         .modifier(Give(pressed: pressed && prefs.tabsGive))
         .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-        .modifier(OneClick(double: false) {
+        .modifier(OneClick(double: false, standsAside: { CornerSpeaker.hovered.contains(tab.id) }) {
             guard interactive, !selectedOnPress, TabClick.flags.intersection([.command, .shift, .option]).isEmpty else { return }
             browser.clearTabSelection()
             if live { browser.beginTabEdit(tab) } else { browser.select(tab, taking: true) }

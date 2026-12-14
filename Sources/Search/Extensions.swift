@@ -2228,7 +2228,8 @@ final class Extensions: NSObject, ObservableObject {
     /// For the bench, in a test run only: answer every question this way
     /// instead of asking. Nil asks.
     var answerForTests: Bool?
-    /// What was asked, for the bench.
+    /// What was asked, for the bench: kept in a test run only, since nothing
+    /// else reads it and it would grow for the whole session.
     private(set) var asked: [String] = []
 
     /// One question at a time, as a sheet on the browser's window. An alert
@@ -2239,7 +2240,8 @@ final class Extensions: NSObject, ObservableObject {
         let before = question
         let task = Task { @MainActor [weak self] () -> Bool in
             _ = await before?.value
-            self?.asked.append(title)
+            // Only the bench reads it.
+            if Store.testing { self?.asked.append(title) }
             if Store.testing, let answer = self?.answerForTests { return answer }
             let alert = NSAlert()
             alert.messageText = title
@@ -2627,7 +2629,10 @@ extension Extensions: WKWebExtensionControllerDelegate {
         // never asks there: the extension has the sites its manifest named,
         // the page it was clicked on (activeTab), and the ones it asked for
         // through permissions.request. So neither does Search.
-        asked.append("(refused) \(extensionContext.webExtension.displayName ?? "?") → \(Set(urls.compactMap { $0.host() }).sorted().joined(separator: ", "))")
+        // Only the bench reads it, and this is asked on every reach.
+        if Store.testing {
+            asked.append("(refused) \(extensionContext.webExtension.displayName ?? "?") → \(Set(urls.compactMap { $0.host() }).sorted().joined(separator: ", "))")
+        }
         return ([], nil)
     }
 
@@ -2949,11 +2954,16 @@ struct ExtensionSlot: View {
     /// One above the other, in the column of icons, the puzzle last: the
     /// pinned ones stay in sight there too (#2117).
     var vertical = false
+    /// How many rows the pinned ones may take before the rest are only in
+    /// the list: two at the foot of a narrowed column, where they used to
+    /// hide outright — the row there has room for only some of them, and
+    /// the second row is no wider than the first. One everywhere else.
+    var rows = 1
 
     var body: some View {
         if #available(macOS 15.4, *) {
             ExtensionButtons(browser: browser, extensions: .shared, edge: edge, room: room, puzzle: puzzle, live: live,
-                             vertical: vertical)
+                             vertical: vertical, rows: rows)
         }
     }
 
@@ -2962,6 +2972,14 @@ struct ExtensionSlot: View {
     static func cells(_ count: Int, vertical: Bool = false) -> [CGRect] {
         (0..<count).map {
             CGRect(x: vertical ? 0 : CGFloat($0) * step, y: vertical ? CGFloat($0) * step : 0, width: 26, height: 26)
+        }
+    }
+
+    /// The pinned ones wrapped: `perRow` to a row, the rest under them.
+    static func cells(_ count: Int, perRow: Int) -> [CGRect] {
+        let across = max(1, perRow)
+        return (0..<count).map {
+            CGRect(x: CGFloat($0 % across) * step, y: CGFloat($0 / across) * step, width: 26, height: 26)
         }
     }
 }
@@ -3059,15 +3077,22 @@ private struct ExtensionButtons: View {
     var puzzle = true
     var live = true
     var vertical = false
+    var rows = 1
 
     var body: some View {
         if !extensions.installed.isEmpty {
             let stack = vertical ? AnyLayout(VStackLayout(spacing: 2)) : AnyLayout(HStackLayout(spacing: 2))
             stack {
-                let pinned = Array(extensions.pinnedButtons.prefix(room ?? .max))
+                // Two rows where the foot allows them (rows), the rest only
+                // in the list: `room` to a row, as before, and as many again
+                // under them in a row no wider. No room at all (the doors
+                // alone fill the row) stays as it was: none shown.
+                let across = vertical ? 0 : (room ?? extensions.pinnedButtons.count)
+                let pinned = Array(extensions.pinnedButtons.prefix(rows > 1 && across > 0 ? across * rows : (room ?? .max)))
                 if !pinned.isEmpty {
                     PinnedExtensions(browser: browser, extensions: extensions, buttons: pinned,
-                                     cells: ExtensionSlot.cells(pinned.count, vertical: vertical))
+                                     cells: rows > 1 && across > 0 ? ExtensionSlot.cells(pinned.count, perRow: across)
+                                          : ExtensionSlot.cells(pinned.count, vertical: vertical))
                 }
                 let key = Extensions.menuKey(browser)
                 Door(icon: "puzzlepiece.extension", on: PuzzleList.open(owner: extensions.menuOwner, key: key, live: live),

@@ -69,8 +69,7 @@ struct SearchApp: App {
         // Settings › General › Start with a fresh window: the files are cut
         // down before any window reads its row from them.
         if Store.settings.bool(forKey: Preferences.freshKey) {
-            Session.startFresh(spaces: Spaces.read().map(\.id))
-            Browsers.startFresh()
+            Browsers.startFresh(spaces: Spaces.read())
         }
     }
 
@@ -115,6 +114,7 @@ struct SearchApp: App {
                         }
                         Divider()
                         Button("New Profile…") { ProfileMenu.askNew() }
+                        Button("Manage Profiles…") { ProfileMenu.manage(in: browser) }
                     }
                 }
                 Button("New Tab") { browser.launch() }
@@ -123,7 +123,6 @@ struct SearchApp: App {
                     .shortcut("file.newPrivateTab")
                 Button(browser.reopenTitle) { browser.reopen() }
                     .shortcut("file.reopen")
-                    .disabled(browser.ghosts.isEmpty && Browsers.lastClosedAt == nil)
                 Divider()
                 Button("Open Address…") { browser.edit() }
                     .shortcut("file.openAddress")
@@ -475,7 +474,7 @@ struct SearchApp: App {
                 }
                 Button("Copy Address") { browser.copyAddress() }
                     .shortcut("tabs.copyAddress")
-                    .disabled(!(browser.active?.isWeb ?? false))
+                    .disabled(!browser.copyAddressUsesSelection && !(browser.active?.isWeb ?? false))
                 Button("Copy as Markdown Link") { browser.copyMarkdownLink() }
                     .shortcut("tabs.copyMarkdown")
                     .disabled(!(browser.active?.isWeb ?? false))
@@ -798,8 +797,11 @@ struct ContentView: View {
             // The band a column hidden for good keeps free at its edge, for
             // the pointer to bring it out: the row above the page runs on
             // over it to the window's edge, as Arc's does.
-            let band = browser.folded && browser.prefs.sideHides ? Fold.hiddenEdge : 0
-            let side = chrome.width + band
+            // Not `band`, the strip's own height, which the bookmarks bar
+            // below still goes under: named so, it hid that one here, and
+            // with the tabs across the top the bar was drawn over them (#2325).
+            let hiddenEdge = browser.folded && browser.prefs.sideHides ? Fold.hiddenEdge : 0
+            let side = chrome.width + hiddenEdge
 
             // The address above the page, with back, forward, reload and the
             // extensions (Toolbar.swift): beside the column's top row, inside
@@ -819,8 +821,8 @@ struct ContentView: View {
             if toolbarShown {
                 Toolbar(browser: browser, prefs: browser.prefs, ground: rowGround,
                         air: rowsInCard ? 8 : cards && !edgeToEdge ? 0 : 10)
-                    .padding(.leading, sideOnRight ? farGap : side - band)
-                    .padding(.trailing, sideOnRight ? side - band : farGap)
+                    .padding(.leading, sideOnRight ? farGap : side - hiddenEdge)
+                    .padding(.trailing, sideOnRight ? side - hiddenEdge : farGap)
                     .padding(.top, rowsInCard ? Metrics.cardGap : 0)
                     .transition(.opacity)
                     // Over the bookmarks bar under it: the address's
@@ -917,7 +919,7 @@ struct ContentView: View {
                 }
                 .animation(Motion.settle, value: browser.assisting?.id)
                 .overlay(alignment: .topLeading) {
-                    if let asked = browser.suggesting, asked.tab == tab.id {
+                    if let asked = browser.suggestionShown, asked.tab == tab.id {
                         AccountList(browser: browser, asked: asked)
                             .transition(.opacity)
                     }
@@ -1779,9 +1781,9 @@ struct ContentView: View {
             window.isExcludedFromWindowsMenu = false
         }
         window.tabbingMode = .disallowed
-        // Search's own zoom into and out of full screen, in place of macOS's
-        // crossfade. Again on each setup: should SwiftUI have put its own
-        // delegate back, that one goes behind the transition anew.
+        // The delegate that asks about Markdown drafts on closing; full
+        // screen is macOS's own way in and out. Again on each setup: should
+        // SwiftUI have put its own delegate back, that one goes behind anew.
         FullScreenTransition.adopt(window)
         // No picture of the window for macOS's state restoration: Search
         // brings its windows back itself, from its own files. AppKit drew
@@ -2310,7 +2312,12 @@ struct ContentView: View {
             }
             // The same panels in the same order as ⌘W (Browser.closeFront).
             if browser.closePanel() { return true }
-            if browser.suggesting != nil {
+            if let page = event.window?.firstResponder as? PageView,
+               page.handleMessageCodeEscape(event) {
+                browser.dropChoice()
+                return true
+            }
+            if browser.suggestionShown != nil {
                 browser.dropChoice()
                 return true
             }
@@ -2504,6 +2511,7 @@ struct ContentView: View {
                 }
                 if event.isARepeat, command.id == Command.downloadsPanel || command.id == Command.floatingSidebar { return true }
                 if event.isARepeat, command.id == SiteDataReload.command { return true }
+                if event.isARepeat, command.id == "tabs.backHistory" || command.id == "tabs.forwardHistory" { return true }
                 command.run(browser)
                 return true
             }
@@ -2678,7 +2686,8 @@ struct ContentView: View {
             // unused (pageFirst): a document or a drawing keeps its own
             // undo. Not in a panel or another window.
             // The same for a move of tabs into a folder or a group, or out
-            // of one (Browser.lastMove): all of them back in one step.
+            // of one, and for a split made from two tabs (Browser.lastMove):
+            // all of them back in one step.
             guard browser.prefs.undoReopensTab, let window, event.window === window else { return false }
             if browser.canUndoMove {
                 browser.undoMove()

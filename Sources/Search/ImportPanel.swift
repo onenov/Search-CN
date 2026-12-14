@@ -92,6 +92,13 @@ struct ImportPanel: View {
                 }
             }
 
+            Card {
+                Line(BrowserLocalization.text("Search settings"), BrowserLocalization.text("Save appearance, tabs, privacy and ad blocking choices to a file")) {
+                    Pill(BrowserLocalization.text("Export Settings…")) { browser.exportSettings() }
+                        .disabled(bringing)
+                }
+            }
+
             notes
 
             if let source = pick {
@@ -345,7 +352,7 @@ struct ImportPanel: View {
                 Rule()
             }
             // A kind the browser has none of is said so, and can't be picked.
-            Line(BrowserLocalization.text("Passwords"), !source.importsPasswords ? (!source.passwordsInPasswordsApp ? "Not supported for \(source.name)"
+            Line(BrowserLocalization.text("Passwords"), !source.importsPasswords ? (!source.passwordsInPasswordsApp ? BrowserLocalization.format("Not supported for %1$@", "\(source.name)")
                                                           : "\(source.name) keeps them in the Passwords app: export them from there and bring in the CSV file") : preview?.passwords == 0 ? "None in \(source.name)" : source.asksForKey
                  ? BrowserLocalization.format("macOS asks once for %1$@'s keychain key", "\(source.name)")
                  : BrowserLocalization.format("Read from %1$@'s own files, unless it has a primary password", "\(source.name)")) {

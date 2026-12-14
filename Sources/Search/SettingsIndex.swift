@@ -159,8 +159,8 @@ enum SettingsIndex {
               words: ["email", "mailto", "gmail", "mail", "default email", "handler"], parent: "mail.webmail"),
         .init(id: "general.import", group: "browser", icon: "square.and.arrow.down.on.square",
               title: "Bring things over", detail: "Bookmarks, history, passwords and extensions from another browser",
-              more: "From another browser on this Mac, or from a file it exported. Nothing leaves your Mac.",
-              words: ["import", "chrome", "safari", "arc", "migrate"]),
+              more: "From another browser on this Mac, or from a file it exported. You can also export Search settings and bring them in with File… on another Mac.",
+              words: ["import", "export settings", "backup", "chrome", "safari", "arc", "migrate"]),
         .init(id: "general.exportSpaces", group: "browser", icon: "square.and.arrow.up.on.square",
               title: "Export spaces", detail: "Every space, its pins, folders and open tabs, to a file",
               more: "A bookmarks file any browser imports, a folder per space with its pins and folders and its open tabs in a folder of their own; or Search's own spaces file, which keeps colours and icons and comes back in through Bring Things Over › File…. Also in File › Export Spaces….",
@@ -196,8 +196,8 @@ enum SettingsIndex {
               title: "Downloads and local files", detail: "Downloads button, screenshots and Markdown previews",
               kind: .wide, advanced: true),
         .init(id: "markdown.local", group: "downloads", icon: "doc.plaintext",
-              title: "Preview and edit Markdown files", detail: "Open local .md and .markdown files in a document tab",
-              more: "Edits stay in the tab until you save. Turning this off applies to the next file you open or reload.",
+              title: "Preview Markdown files", detail: "Read Markdown links and edit local .md and .markdown files",
+              more: "Web previews are read-only. Local edits stay in the tab until you save. Changes to this setting apply when you open or reload a file.",
               keys: ["markdown.local"], words: ["markdown", "editor", "local files", "preview"], advanced: true, within: "downloads.extras"),
         .init(id: "downloads.button", group: "downloads", icon: "arrow.down.to.line",
               title: "Always show the downloads button", detail: "Off, it shows only while a file comes in",
@@ -210,6 +210,11 @@ enum SettingsIndex {
         .init(id: "downloads.icons", group: "downloads", icon: "folder",
               title: "Icons for a download's buttons", detail: "Show in Finder, Resume and Remove as a folder, ▶ and a red ✕",
               keys: ["downloads.icons"], words: ["show in finder", "resume", "play", "remove", "icon", "icons", "x", "cross", "delete", "buttons", "symbols"], advanced: true, within: "downloads.extras"),
+        .init(id: "downloads.twice", group: "downloads", icon: "doc.on.doc",
+              title: "Warn before downloading a file again", detail: "Ask first when a file is already in Downloads",
+              more: "A file still downloading is shown in Downloads instead of starting again. Not with Ask where to save on, whose sheet already asks, nor in private windows.",
+              keys: ["downloads.twice"], words: ["duplicate", "twice", "again", "already downloaded", "copy"],
+              advanced: true, within: "downloads.extras"),
         .init(id: "downloads.open", group: "downloads", icon: "tray.and.arrow.down",
               title: "Open Downloads", detail: "From its button, ⇧⌘J and History › Downloads",
               more: "In a tab, as the side panel's card floating by the downloads button, or in the side panel beside the page.",
@@ -372,6 +377,11 @@ enum SettingsIndex {
         .init(id: "sidebar.doorsUp", group: "tablook", icon: "rectangle.topthird.inset.filled",
               title: "Buttons at the top", detail: "Bookmarks, extensions and downloads beside back, forward and reload, when they fit",
               keys: ["sidebar.doorsUp"], words: ["minimal", "toolbar", "footer", "bottom", "icons", "clean"], advanced: true, within: "window.column"),
+        .init(id: "sidebar.evenHelm", group: "tablook", icon: "distribute.horizontal.center",
+              title: "Space out back, forward and reload", detail: "In their own row under the window's buttons in a narrow sidebar, each in an equal share",
+              more: "When the sidebar is pulled too narrow for them beside the window's buttons, back, forward and reload go down to a row of their own. Off, they sit together at its start; on, each sits in the middle of an equal share of it, 4 points apart as the pinned squares are, so where three pins fit in a row they line up over them. In full screen, with the window's buttons gone, they keep the top row and space out across it the same way, unless the sidebar button or Buttons at the top shares that row.",
+              keys: ["sidebar.evenHelm"], words: ["evenly", "even", "spacing", "spaced", "equal", "centre", "center", "navigation", "buttons", "narrow"],
+              advanced: true, within: "window.column"),
         .init(id: "extensions.atAddress", group: "tablook", icon: "puzzlepiece.extension",
               title: "Extensions at the address", detail: "Pinned extensions beside the address when they fit, in rows under it when they don't",
               keys: ["extensions.atAddress"], words: ["extensions", "pinned", "arc", "address", "grid", "rows", "toolbar"], advanced: true, within: "window.column"),
@@ -587,8 +597,13 @@ enum SettingsIndex {
               more: "Look-alike names in other alphabets show as they really are, and plain http says Not secure. Off, the tab you're on still says so for those two.",
               keys: ["tabs.address"], words: ["url", "domain", "security", "address bar"]),
         .init(id: "tabs.click", group: "tabbar", icon: "cursorarrow.click",
-              title: "Clicks on and beside the tabs", detail: "Keep a tab's name, rename it with a double click, or zoom from beside the tabs",
+              title: "Clicks on and beside the tabs", detail: "Rename tabs, copy selected addresses, or zoom from beside the tabs",
               kind: .wide, advanced: true),
+        .init(id: "tabs.copySelectedAddresses", group: "tabbar", icon: "link",
+              title: "Copy selected tab addresses", detail: "Copy Address puts each selected tab's URL on its own line",
+              more: "Select tabs with ⌘- or ⇧-click, then use Tab › Copy Address (⇧⌘C by default). If fewer than two selected tabs have an address, Copy Address still copies the page in front.",
+              keys: ["tabs.copySelectedAddresses"], words: ["clipboard", "copy links", "multiple tabs", "cmd shift c"],
+              advanced: true, within: "tabs.click"),
         .init(id: "tabs.clickKeepsName", group: "tabbar", icon: "character.textbox",
               title: "Clicking the tab you're on keeps its name", detail: "Its address is edited in the address bar above, or with ⌘L",
               more: "With Always show the address bar on, in Settings › Appearance › Window: a click on the tab you're on leaves its title as it is, so the tabs stay a list of names. Rename is still in the tab's right-click menu, and Site Information… still shows the site card.",
@@ -648,7 +663,7 @@ enum SettingsIndex {
               keys: [Preferences.littleKey], words: ["little arc", "mini window", "external links", "browser tab", "last-used space"]),
         .init(id: "links.little.tabs", group: "links", icon: "arrow.right.square",
               title: "Go to a tab that has the page", detail: "A link from another app switches to that tab instead of opening the page again",
-              keys: ["links.little.tabs"], words: ["switch to tab", "already open", "duplicate", "existing tab"], advanced: true),
+              keys: ["links.little.tabs"], words: ["switch to tab", "already open", "duplicate", "existing tab"], within: "links.little"),
         .init(id: "reader.follows", group: "reading", icon: "circle.righthalf.filled",
               title: "Reading mode follows light and dark", detail: "In a dark window the article is light on dark",
               more: "A small switch in its corner makes an article light, dark or as the window is, kept for the next one.",
@@ -697,7 +712,7 @@ enum SettingsIndex {
               more: "Drag across an area, click an element, or choose Whole Page; Esc cancels. The picture is copied and saved as a PNG in your downloads folder (unless Copy captures only is on), and goes nowhere else.",
               keys: ["pages.capture"], words: ["screenshot", "capture", "snapshot", "picture", "png", "arc"], kind: .note, findOnly: true),
         .init(id: "pages.extras", group: "pages", icon: "camera.viewfinder",
-              title: "Capture, Hide Elements and page scripts", detail: "Copy captures only, move or resize hidden things, and run your own scripts",
+              title: "Capture, Hide Elements, page scripts and Find", detail: "Copy captures only, move or resize hidden things, run your own scripts, center matches",
               kind: .wide, advanced: true),
         .init(id: "pages.capture.copyOnly", group: "pages", icon: "doc.on.clipboard",
               title: "Copy captures only", detail: "The picture is copied, and no file is saved in Downloads",
@@ -710,6 +725,9 @@ enum SettingsIndex {
               title: "Run your own page scripts", detail: "JavaScript files in your Scripts folder that declare where to run",
               more: "Off by default. Put .js files with a @match header in Application Support/Search/Scripts. Scripts never run in private tabs or on Search's own pages.",
               keys: ["sites.scripts"], words: ["userscript", "user script", "user scripts", "greasemonkey", "tampermonkey", "violentmonkey", "javascript", "js", "script", "scripts", "match", "inject", "custom script"], kind: .wide, advanced: true, within: "pages.extras"),
+        .init(id: "find.center", group: "pages", icon: "magnifyingglass",
+              title: "Center matches when finding", detail: "⌘F scrolls off-screen matches to the middle and marks the current one in a yellow bubble",
+              keys: ["find.center"], words: ["find", "cmd f", "center", "middle", "scroll", "animation"], advanced: true, within: "pages.extras"),
         .init(id: "sites.styles", group: "pages", icon: "paintbrush",
               title: "Your own style for a site", detail: "Change how a site looks with rules of your own: View › Edit Site Style…",
               more: "Applied as you type, to every page of that site, as Arc's Boosts. CSS only: Search never runs script you write in a page. Off, every style is kept but none is worn.",
@@ -777,7 +795,7 @@ enum SettingsIndex {
         .init(id: "profiles", group: "spaces", icon: "person.2",
               title: "Profiles", detail: "Spaces with their own sign-ins, history and bookmarks",
               more: "In windows of their own, unless Profiles in one window is on. Extensions, passwords and settings are shared. The arrows beside each profile change their order, which the numbered shortcuts follow.",
-              words: ["profile", "accounts", "work", "personal", "reorder", "order", "shortcuts"]),
+              words: ["profile", "accounts", "work", "personal", "reorder", "order", "shortcuts", "rename", "delete", "remove", "manage"]),
         .init(id: "profiles.oneWindow", group: "spaces", icon: "macwindow",
               title: "Profiles in one window", detail: "Every profile's spaces in one window, switched in place",
               more: "Choosing a space of another profile brings that profile's window into this one's place, so each keeps its own sign-ins. Closing it closes them all.",
@@ -814,7 +832,7 @@ enum SettingsIndex {
               words: ["preview", "hover", "hover card", "glance", "peek", "thumbnail", "pinned", "gmail", "unread", "calendar", "arc"], kind: .note, findOnly: true),
         .init(id: "pins.folders", group: "pins", icon: "folder",
               title: "Folders in pinned rows", detail: "Pinned rows in folders, folders in folders, as in Arc",
-              more: "Right-click a pinned row and choose New Folder, or drag a row onto a folder. A folder folds with a click and holds up to three levels. Bringing Arc over keeps its folders as folders here. New Live Folder… fills one from a site's RSS or Atom feed, kept fresh every half hour.",
+              more: "Right-click a pinned row and choose New Folder, or drag a row onto a folder. A folder folds with a click and holds up to five levels. Bringing Arc over keeps its folders as folders here. New Live Folder… fills one from a site's RSS or Atom feed, kept fresh every half hour.",
               keys: ["pins.folders"],
               words: ["arc", "folder", "folders", "nested", "subfolder", "pinned folder", "pinned tabs", "organise", "organize",
                       "live folder", "feed", "rss", "atom"], kind: .note, findOnly: true),
@@ -892,6 +910,14 @@ enum SettingsIndex {
               title: "When Search opens", detail: "On a New Tab page, pins, groups and named tabs still come back; last time's others don't",
               keys: [Preferences.freshKey], words: ["restore", "session", "startup", "fresh window", "continue where you left off", "new tab page"]),
 
+        // Spaces › Shared sign-ins: a line in the Spaces row, opening the
+        // Sign-Ins page (SharedSignInsSettings), which has no rail row.
+        .init(id: "signins.manage", group: "spaces", icon: "person.badge.key",
+              title: "Shared sign-ins", detail: "Choose which sites' sign-ins follow every space",
+              more: "A list of the sites with cookies, and a switch for each: on, its sign-in is kept in step with every space; off, it stays in the space it was signed in. Signing out in one space signs out of that site in all of them. Only cookies follow: storage such as localStorage stays in each space, so a site that keeps its sign-in there won't be shared. Private tabs never share.",
+              words: ["sign in", "sign-in", "signins", "cookies", "share", "sharing", "spaces", "github", "google", "session", "login"],
+              within: "spaces"),
+
         // Passwords
         .init(id: "passwords.open", group: "passwords", icon: "key.viewfinder",
               title: "Your passwords", detail: "Kept safe on your Mac, shown with Touch ID", words: ["keychain"]),
@@ -906,6 +932,11 @@ enum SettingsIndex {
               more: "Once you've said yes, Search doesn't ask again for a minute, until your Mac sleeps or locks. Apple Passwords and extensions ask in their own way.",
               keys: ["passwords.fill.prove"], words: ["touch id", "authenticate", "autofill", "lock", "biometric", "fingerprint", "password", "secure"],
               parent: "passwords.fill"),
+        .init(id: "passwords.messages", group: "passwords", icon: "message",
+              title: "Offer codes from Messages", detail: "Choose a code suggested by macOS to fill a verification field",
+              more: "In regular tabs on HTTPS sites. Search doesn’t read your conversations. For SMS, the text must arrive in Messages on this Mac.",
+              keys: ["passwords.messages"], words: ["iMessage", "SMS", "OTP", "2FA", "autofill", "verification code"],
+              within: "passwords.fill"),
         .init(id: "passkeys", group: "passwords", icon: "person.badge.key",
               title: "Offer passkeys", detail: "Sign in with Touch ID, on sites that offer passkeys",
               keys: ["passkeys"], words: ["webauthn", "touch id"]),
@@ -917,6 +948,12 @@ enum SettingsIndex {
               title: "Stay connected after Search quits", detail: "No new code when Search opens again or updates, until you disconnect",
               more: "A small process of Search's own keeps Apple's helper running while Search is closed, and only Search can reach it. Disconnect or turning Apple Passwords off ends it. A restart of the Mac asks for the code again.",
               keys: ["passwords.apple.keep"], words: ["apple passwords", "code", "pairing", "relaunch", "restart", "keep"],
+              within: "passwords.apple"),
+        .init(id: "passwords.apple.save", group: "apple", icon: "square.and.arrow.down",
+              title: "Save new passwords to Apple Passwords",
+              detail: "Offer to save new accounts on HTTPS sites when connected",
+              more: "With Offer to save passwords on, Search asks before saving a new account.",
+              keys: ["passwords.apple.save"], words: ["save password", "icloud keychain", "destination"],
               within: "passwords.apple"),
         .init(id: "contacts.fill", group: "forms", icon: "person.crop.rectangle",
               title: "Fill in your contact details", detail: "Your details from Contacts, offered under name, email, phone and address boxes",
@@ -1053,7 +1090,7 @@ enum SettingsIndex {
         .init(id: "launcher.little", group: "anywhere", icon: "macwindow",
               title: "Open in a small window", detail: "Return opens the page in a small window over the app you're in, not in Search's window",
               more: "As links from other apps can (Settings › Browsing › Links): a small window with the page and Open in Search, to read and close or to keep, off to the right of the screen. A page already open in a tab, picked from the list, still goes to its tab. With this on, the key brings the field up in Search too.",
-              keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on", advanced: true),
+              keys: ["launcher.little"], words: ["little arc", "little window", "small window", "quick look", "option command n"], parent: "launcher.on", within: "launcher.on"),
 
         // About
         .init(id: "updates.version", group: "updates", icon: "arrow.down.app",
@@ -1241,8 +1278,12 @@ enum SettingsIndex {
         case "pages.dusk": return prefs.look != .light || prefs.darkensPages
         case "inspector.dark": return prefs.look != .dark
         case "sidebar.roomy", "sidebar.player", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return prefs.sidebar && !prefs.sideIcons
+        // Above the page with the address, the doors aren't in the column;
+        // one alone never goes down to a row of its own (it would under 116).
+        case "sidebar.evenHelm": return prefs.sidebar && !prefs.sideIcons && !prefs.toolbar && prefs.helmDoors >= 2
         case "sidebar.roomy.squares": return prefs.sidebar && !prefs.sideIcons && prefs.roomyTabs
         case "tabs.sleep.selfSaving": return prefs.sleepsTabs
+        case "downloads.twice": return !prefs.asksWhereToSave
         case "sidebar.hides", "sidebar.slides", "layout.cards", "pins.list": return prefs.sidebar
         case "extensions.atAddress": return prefs.sidebar && !prefs.iconColumn && prefs.addressLine && !prefs.toolbar
         case "layout.cardsFullScreen": return prefs.sidebar && prefs.cards
@@ -1271,10 +1312,13 @@ enum SettingsIndex {
         case "bookmarks.newTabOnly": return prefs.bookmarksBar && !prefs.sideBookmarks
         case "passwords.fill.prove": return prefs.fillsPasswords
         case "passwords.apple.keep": return prefs.applePasswords
+        case "passwords.apple.save":
+            if #available(macOS 15.4, *) { return prefs.applePasswords }
+            return false
         case "toolbar.left", "tabs.compact": return !prefs.sidebar
         case "address.paneToolbars": return prefs.toolbar && prefs.splitView
         case "profiles.oneWindow": return Profiles.shared.several
-        case "spaces.links", "links.ask", "spaces.buttons", "spaces.spread", "spaces.wrap", "spaces.heading", "pins.sameTab": return prefs.usesSpaces
+        case "spaces.links", "links.ask", "spaces.buttons", "spaces.spread", "spaces.wrap", "spaces.heading", "pins.sameTab", "signins.manage": return prefs.usesSpaces
         case "spaces.dots", "spaces.plus": return prefs.showsSpaceButtons
         case "spaces.spreadPages": return prefs.usesSpaces && prefs.spreadDoor
         case "tabs.frontBeside", "tabs.newAfterCurrent": return prefs.newTabPlace == .next
@@ -1310,8 +1354,9 @@ enum SettingsIndex {
         case "bookmarks.extras": return "Only with the bookmarks bar shown"
         case "tabs.click": return BrowserLocalization.text("Only with titles in the column or tabs across the top")
         case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return BrowserLocalization.text("Only with titles in the column")
-        case "sidebar.roomy.squares": return "Only with Roomier tabs on and titles in the column"
-        case "extensions.atAddress": return "Only with the address in the column"
+        case "sidebar.evenHelm": return BrowserLocalization.text("Only with titles in the column and two or more of back, forward and reload in it")
+        case "sidebar.roomy.squares": return BrowserLocalization.text("Only with Roomier tabs on and titles in the column")
+        case "extensions.atAddress": return BrowserLocalization.text("Only with the address in the column")
         case "address.floatingOnCommand", "address.floatingOnClick": return BrowserLocalization.text("Only with Always show the address bar on")
         case "tabs.livePages": return BrowserLocalization.text("Only with Same tabs in every window on")
         case "address.paneToolbars": return BrowserLocalization.text("Only with Split View on and the address bar above the page")
@@ -1325,7 +1370,7 @@ enum SettingsIndex {
         case "tabs.clickKeepsName": return BrowserLocalization.text("Only with the address bar always shown, titles in the column or tabs across the top, and Double click to rename off")
         case "tabs.clickRenames": return BrowserLocalization.text("Only with titles in the column or tabs across the top")
         case "profiles.oneWindow": return BrowserLocalization.text("Only with more than one profile")
-        case "spaces.links", "links.ask", "spaces.buttons", "spaces.spread", "spaces.wrap", "spaces.heading", "pins.sameTab": return BrowserLocalization.text("Only with Spaces on")
+        case "spaces.links", "links.ask", "spaces.buttons", "spaces.spread", "spaces.wrap", "spaces.heading", "pins.sameTab", "signins.manage": return BrowserLocalization.text("Only with Spaces on")
         case "spaces.dots", "spaces.plus": return BrowserLocalization.text("Only with One button per space on")
         case "spaces.spreadPages": return BrowserLocalization.text("Only with Every space side by side on")
         case "sidebar.player": return BrowserLocalization.text("Only with titles in the sidebar")
@@ -1566,7 +1611,7 @@ final class LikeArc: ObservableObject {
     func undoable(_ prefs: Preferences) -> Bool { before != nil && prefs.looksLikeArc }
 
     static func said(_ changed: [String]) -> String {
-        changed.isEmpty ? BrowserLocalization.text("Already set up like Arc") : "Turned on: " + changed.joined(separator: ", ")
+        changed.isEmpty ? BrowserLocalization.text("Already set up like Arc") : BrowserLocalization.text("Turned on: ") + changed.map(BrowserLocalization.text).joined(separator: ", ")
     }
 }
 

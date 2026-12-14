@@ -126,7 +126,14 @@ struct ScreenQuestion: View {
 /// A password offer remains readable in the popup that submitted the form.
 struct PasswordOffer: View {
     @ObservedObject var browser: Browser
+    @ObservedObject private var apple: ApplePasswords
     let offer: Browser.Offer
+
+    init(browser: Browser, offer: Browser.Offer) {
+        self.browser = browser
+        self.apple = browser.applePasswords
+        self.offer = offer
+    }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -151,11 +158,19 @@ struct PasswordOffer: View {
 
     private var question: some View {
         let login = offer.login
-        return Text(offer.changed
-             ? BrowserLocalization.format("Update the password for %1$@ on %2$@?", "\(login.user)", "\(login.host)")
+        let place: String
+        if case let .apple(origin, _) = offer.destination {
+            place = apple.state == .paired
+                ? BrowserLocalization.format("Save the password for %1$@ on %2$@ to Apple Passwords?", login.user, origin)
+                : BrowserLocalization.format("Connect Apple Passwords to save for %1$@.", origin)
+        } else {
+            place = offer.changed
+             ? BrowserLocalization.format("Update the password for %1$@ on %2$@?", login.user, login.host)
              : (login.user.isEmpty
-                ? BrowserLocalization.format("Save this password for %1$@?", "\(login.host)")
-                : BrowserLocalization.format("Save the password for %1$@ on %2$@?", "\(login.user)", "\(login.host)")))
+                ? BrowserLocalization.format("Save this password for %1$@?", login.host)
+                : BrowserLocalization.format("Save the password for %1$@ on %2$@?", login.user, login.host))
+        }
+        return Text(place)
             .font(.system(size: 12.5))
             .foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
@@ -164,8 +179,23 @@ struct PasswordOffer: View {
     private var actions: some View { HStack(spacing: 12) { buttons } }
 
     @ViewBuilder
+    private var saveButton: some View {
+        if case .apple = offer.destination {
+            if apple.state == .paired {
+                Button("Save to Apple Passwords") { browser.keepOffer(offer) }
+            } else {
+                Button("Open Passwords Settings…") {
+                    browser.show(InternalPage(.settings, SettingsPanel.Page.passwords.rawValue))
+                }
+            }
+        } else {
+            Button(offer.changed ? BrowserLocalization.text("Update") : BrowserLocalization.text("Save")) { browser.keepOffer(offer) }
+        }
+    }
+
+    @ViewBuilder
     private var buttons: some View {
-        Button(offer.changed ? BrowserLocalization.text("Update") : BrowserLocalization.text("Save")) { browser.keepOffer() }
+        saveButton
             .foregroundStyle(Palette.ground)
             .padding(.horizontal, 11)
             .padding(.vertical, 5)

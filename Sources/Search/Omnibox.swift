@@ -292,6 +292,8 @@ struct Omnibox: View {
                         }
                     case .command(.openBlankTab):
                         symbol("return")
+                    case .command(.extensionButton):
+                        symbol("puzzlepiece.extension")
                     case .command:
                         symbol("command")
                     case .searched:
@@ -700,6 +702,11 @@ struct AddressField: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.browser = browser
         coordinator.tab = tab
+        if takesKeys,
+           Self.shown.object(forKey: browser)?.wanted?() != true,
+           tab == nil || tab == browser.activeID {
+            Self.shown.setObject(field, forKey: browser)
+        }
 
         // Only when something other than typing changed it — ⌘L arriving with
         // an address, a walk through the list, a submit clearing it.
