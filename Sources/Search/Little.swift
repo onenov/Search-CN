@@ -69,7 +69,7 @@ final class LittleWindow: NSObject, NSWindowDelegate {
         // Not in the row until kept: extensions are told of it here, as of a
         // peek (see Extensions.openedAside). A tab lifted from the row is
         // told once the row has let it go (Extensions.follow), not twice.
-        if #available(macOS 15.4, *), !lifted { Extensions.shared.openedAside(tab) }
+        if #available(macOS 15.4, *), !lifted { Extensions.of(browser.profileID).openedAside(tab) }
         // A page a small window's page opened has its opener's sign-ins
         // (WebKit hands it the opener's configuration), whatever space the
         // browser's window shows by now; a lifted tab has its row's.
@@ -641,10 +641,15 @@ final class LittleWindow: NSObject, NSWindowDelegate {
         }
     }
 
-    private func keep(into browser: Browser) {
+    func keep(into browser: Browser) {
         kept = true
         // In the row, back from the first page goes nowhere, as any tab's.
         tab.leave = nil
+        // Its page out of this window first: closed, the window isn't let
+        // go of, and its page stage, still watching the tab, took the page
+        // back from the browser's window, which stayed black until another
+        // tab was picked (#2477, Open in another space with its own sign-ins).
+        window.contentView = nil
         // As a tab moved from another window is: this window's delegate,
         // and this window's space, with its sign-ins.
         browser.receive(tab)

@@ -77,6 +77,24 @@ final class PinFoldersTests: XCTestCase {
         XCTAssertEqual(read, PinFolder(id: id, name: "Work", parent: nil, collapsed: false))
     }
 
+    func testFolderColorRoundTripsAndUnknownColorsStayReadable() throws {
+        let id = UUID()
+        var work = folder("Work")
+        let plain = try JSONEncoder().encode(work)
+        XCTAssertFalse(String(decoding: plain, as: UTF8.self).contains("\"color\""))
+        for index in [1, 2, 3, 4, 5, 0, -1, 999] {
+            work.color = index
+            let data = try XCTUnwrap(PinFolders.encode([id: [work]]))
+            let read = try XCTUnwrap(PinFolders.decode(data)[id]?.first)
+            XCTAssertEqual(read, work)
+            XCTAssertEqual(read.paletteIndex, (1...5).contains(index) ? index : nil)
+        }
+        let malformed = #"{"id":"\#(work.id)","name":"Work","color":"blue"}"#
+        let recovered = try JSONDecoder().decode(PinFolder.self, from: Data(malformed.utf8))
+        XCTAssertEqual(recovered.name, "Work")
+        XCTAssertNil(recovered.color)
+    }
+
     func testASpaceWhoseFoldersDontReadLosesNoOtherSpace() throws {
         let good = UUID(), bad = UUID()
         let work = folder("Work")
@@ -175,6 +193,47 @@ final class PinFoldersTests: XCTestCase {
         XCTAssertEqual(after.folders.map(\.id), [work.id, old.id])
         XCTAssertEqual(after.folders.last?.parent, work.id)
         XCTAssertEqual(after.pins.map(\.folder), [work.id, work.id])
+    }
+
+    func testCarryingAFolderTakesWhatIsSetInItToTheTopOfTheOtherSpace() {
+        var work = folder("Work"), docs = folder("Docs", in: work.id)
+        let deep = folder("Deep", in: docs.id)
+        work.color = 2
+        docs.color = 5
+        let home = folder("Home"), other = folder("Other")
+        let after = PinTree.carrying(work.id, from: [work, home, docs, deep], onto: [other])
+        XCTAssertEqual(after.left.map(\.name), ["Home"])
+        XCTAssertEqual(after.there.map(\.name), ["Other", "Work", "Docs", "Deep"])
+        XCTAssertEqual(after.there.map(\.color), [nil, 2, 5, nil])
+        XCTAssertNil(after.there[1].parent)
+        XCTAssertEqual(after.there[2].parent, work.id)
+        XCTAssertEqual(after.there[3].parent, docs.id)
+    }
+
+    func testCarryingANestedFolderPutsItAtTheTop() {
+        let work = folder("Work"), docs = folder("Docs", in: work.id)
+        let after = PinTree.carrying(docs.id, from: [work, docs], onto: [])
+        XCTAssertEqual(after.left.map(\.name), ["Work"])
+        XCTAssertEqual(after.there.map(\.name), ["Docs"])
+        XCTAssertNil(after.there[0].parent)
+    }
+
+    func testCarryingKeepsFoldAndFeed() throws {
+        let feed = try XCTUnwrap(URL(string: "https://example.com/feed.xml"))
+        let work = folder("Work", collapsed: true)
+        var live = folder("News")
+        live.feed = feed
+        let after = PinTree.carrying(work.id, from: [work, live], onto: [])
+        XCTAssertEqual(after.there.first?.collapsed, true)
+        let again = PinTree.carrying(live.id, from: [work, live], onto: [])
+        XCTAssertEqual(again.there.first?.feed, feed)
+    }
+
+    func testCarryingAMissingFolderChangesNothing() {
+        let work = folder("Work"), other = folder("Other")
+        let after = PinTree.carrying(UUID(), from: [work], onto: [other])
+        XCTAssertEqual(after.left, [work])
+        XCTAssertEqual(after.there, [other])
     }
 
     func testAnImportMakesNoEmptyFolder() {

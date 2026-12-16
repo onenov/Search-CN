@@ -1071,6 +1071,10 @@ struct DragStrip: NSViewRepresentable {
     /// has to press there, a field, a button, a link, text, takes the press
     /// itself, and the strip moves the window only over the rest (idea 928).
     var overPage = false
+    /// Whether a press-drag on the strip moves the window: not in the empty
+    /// column under the tabs with Settings' Move the window by its top
+    /// only (#2475).
+    var moves = true
     /// A right-click asked about by the bench (`columnmenu`), where there
     /// is no event: the strips answer the hit test as they would for one.
     @MainActor static var probingRightClick = false
@@ -1104,6 +1108,7 @@ struct DragStrip: NSViewRepresentable {
         view.onDoubleClick = onDoubleClick
         view.rightMenu = menu
         view.overPage = overPage
+        view.moves = moves
     }
 
     final class Strip: NSView {
@@ -1122,6 +1127,7 @@ struct DragStrip: NSViewRepresentable {
         var onDoubleClick: (() -> Void)?
         var rightMenu: (() -> NSMenu?)?
         var overPage = false { didSet { if !overPage { passing = [] } } }
+        var moves = true
 
         /// Where, in the window's coordinates, the page under the band has
         /// something of its own to press: the field, button, link or text the
@@ -1461,7 +1467,7 @@ struct DragStrip: NSViewRepresentable {
         /// Here the window is let go for the one drag, handed to the system's
         /// own window drag so it snaps and tiles as any window does.
         override func mouseDragged(with event: NSEvent) {
-            guard let window, let pressed, !moved else { return }
+            guard moves, let window, let pressed, !moved else { return }
             let dx = event.locationInWindow.x - pressed.locationInWindow.x
             let dy = event.locationInWindow.y - pressed.locationInWindow.y
             // A little slack, so a shaky click is still a click.
@@ -1637,9 +1643,15 @@ final class RestingLights: NSView {
     /// signs, even with the app in the background, and these drawn on top
     /// left grey circles over them, half covering what macOS drew (#1838,
     /// seen on Sequoia in every layout). They step aside while it is there.
+    ///
+    /// Where the pointer is comes from the screen's own reading, current
+    /// whichever app is in front, and from the enter and exit the tracking
+    /// area hands over: the window's own reading is the last event the app
+    /// had, which with the app behind can be from before the pointer came,
+    /// and the circles stayed over the lit buttons on Sequoia (#2484).
     override func draw(_ dirty: NSRect) {
-        let pointer = window.map { convert($0.mouseLocationOutsideOfEventStream, from: nil) }
-        guard RestingLights.drawn(spots: spots, pointer: pointer) else { return }
+        let pointer = window.map { convert($0.convertPoint(fromScreen: NSEvent.mouseLocation), from: nil) }
+        guard !over, RestingLights.drawn(spots: spots, pointer: pointer) else { return }
         Palette.NS.resting.setFill()
         for spot in spots { NSBezierPath(ovalIn: spot).fill() }
     }
@@ -1648,27 +1660,34 @@ final class RestingLights: NSView {
     /// while it is over the buttons, the gaps between them included, as
     /// macOS lights all three at once.
     static func drawn(spots: [CGRect], pointer: NSPoint?) -> Bool {
-        guard let pointer, let group = group(spots) else { return true }
+        guard let pointer, let group = Lights.hoverRect(spots) else { return true }
         return !group.contains(pointer)
-    }
-
-    private static func group(_ spots: [CGRect]) -> CGRect? {
-        guard let first = spots.first else { return nil }
-        return spots.dropFirst().reduce(first) { $0.union($1) }.insetBy(dx: -2, dy: -2)
     }
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
         if let tracking { removeTrackingArea(tracking) }
         tracking = nil
-        guard let group = RestingLights.group(spots) else { return }
+        // A new area hands over its own enter; until then, the screen's reading.
+        over = false
+        guard let group = Lights.hoverRect(spots) else { return }
         let area = NSTrackingArea(rect: group, options: [.mouseEnteredAndExited, .activeAlways], owner: self)
         addTrackingArea(area)
         tracking = area
     }
 
-    override func mouseEntered(with event: NSEvent) { needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { needsDisplay = true }
+    /// The pointer inside the buttons' group, as the tracking area said.
+    private(set) var over = false {
+        didSet { if over != oldValue { needsDisplay = true } }
+    }
+    /// Back with the app behind again: an exit missed while hidden is no
+    /// reason to leave the buttons bare.
+    override func viewDidUnhide() {
+        super.viewDidUnhide()
+        over = false
+    }
+    override func mouseEntered(with event: NSEvent) { over = true; needsDisplay = true }
+    override func mouseExited(with event: NSEvent) { over = false; needsDisplay = true }
 
     /// Never in the way of a click: the real buttons are underneath, and they
     /// come back the moment the app does.

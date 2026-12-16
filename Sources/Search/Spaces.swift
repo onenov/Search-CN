@@ -11,8 +11,8 @@ import WebKit
 //
 // A space's sites live in its profile's WebKit store, or one of its own
 // made by identifier; history and bookmarks are its profile's (see
-// Profiles.swift); the passwords in the keychain, settings and extensions
-// are shared by every space. Switching swaps the row of tabs:
+// Profiles.swift). Passwords and settings are shared by every space.
+// Extensions can be kept separate by profile. Switching swaps the row of tabs:
 // the ones left behind are parked, still playing, and they sleep
 // after half an hour as any tab does, pins included unless their site may
 // send notifications (Sleep.swift). ⌃1–⌃9 switch, as in Arc.
@@ -245,7 +245,7 @@ enum Spaces {
         if let made = stores[id] { return made }
         let made = WKWebsiteDataStore(forIdentifier: id)
         if Store.keepsSignIns { Store.followSignIns(made) } else { Store.followCookies(made) }
-        BrowserProxy.shared.attach(made)
+        BrowserProxy.shared.attach(made, profile: profile(of: id))
         stores[id] = made
         return made
     }
@@ -888,7 +888,7 @@ extension Browser {
         func usesExpectedStore(_ tab: Tab) -> Bool {
             if tab.store === profileStore { return true }
             guard let url = tab.pending ?? tab.pageAddress,
-                  let configuration = Browser.extensionConfiguration(for: url) else { return false }
+                  let configuration = Browser.extensionConfiguration(for: url, profileID: profileID) else { return false }
             return configuration.websiteDataStore === tab.store
         }
         return usesExpectedStore(source) && usesExpectedStore(destination)
@@ -1483,6 +1483,9 @@ struct SpaceButtons: View {
     /// Narrower than 26 each, down to 20, where the row has less room than
     /// that: the column's foot, narrowed (idea 1010).
     var squeezes = false
+    /// The + after the last space drawn here; the column's foot draws it
+    /// on its own instead, at the far corner from Every space side by side.
+    var plus = true
 
     /// How many buttons are drawn, for the foot to make room for them:
     /// one per space and the + after the last (#2305). One space still has
@@ -1538,7 +1541,7 @@ struct SpaceButtons: View {
                 }
                 // After the last space, or under it in the column of icons:
                 // New Space…, as in the space's menu, its card coming in (#2305).
-                if browser.prefs.spacePlus { NewSpaceButton(browser: browser, squeezes: squeezes) }
+                if plus, browser.prefs.spacePlus { NewSpaceButton(browser: browser, squeezes: squeezes) }
             }
             .coordinateSpace(name: Self.row)
         }
@@ -1633,8 +1636,10 @@ struct SpaceButtons: View {
 }
 
 /// The + after the spaces' buttons: a new space, as New Space… in a
-/// space's menu does, the same size as the buttons beside it (#2305).
-private struct NewSpaceButton: View {
+/// space's menu does, the same size as the buttons beside it (#2305). At
+/// the column's foot it stands apart, in the corner opposite Every space
+/// side by side, so the spaces between the two are centred.
+struct NewSpaceButton: View {
     @Environment(\.greys) private var greys
     let browser: Browser
     var squeezes = false
