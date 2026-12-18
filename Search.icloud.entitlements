@@ -9,6 +9,7 @@
   <key>com.apple.security.device.audio-input</key><true/>
   <key>com.apple.security.personal-information.location</key><true/>
   <key>com.apple.security.personal-information.addressbook</key><true/>
+  <key>com.apple.security.automation.apple-events</key><true/>
   <key>com.apple.application-identifier</key><string>SMW8RR529T.browser.search.orevx</string>
   <key>com.apple.developer.team-identifier</key><string>SMW8RR529T</string>
   <key>com.apple.developer.web-browser.public-key-credential</key><true/>
