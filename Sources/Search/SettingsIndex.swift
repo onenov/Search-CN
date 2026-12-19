@@ -350,6 +350,16 @@ enum SettingsIndex {
               more: "As in Arc: each page of a split has its own row, its own address and a button to close it, rather than one row for the page you clicked last.",
               keys: ["address.paneToolbars"], words: ["split", "split view", "toolbar", "address bar", "pane", "arc", "each page"],
               parent: "address.shown", within: "address.shown"),
+        .init(id: "address.panelBeside", group: "window", icon: "sidebar.right",
+              title: "A toolbar for the page beside the Side Panel", detail: "With the address bar above the page: the Side Panel reaches the window's top",
+              more: "As with a toolbar on each page in Split View: the row above the page is the page's alone, rather than running on over the Side Panel too.",
+              keys: ["address.panelBeside"], words: ["side panel", "panel", "toolbar", "address bar", "beside", "split", "arc", "own toolbar"],
+              parent: "address.shown", within: "address.shown"),
+        .init(id: "address.panelToolbar", group: "window", icon: "sidebar.right",
+              title: "Show Side Panel's toolbar", detail: "Back, forward, reload and the address over the Side Panel's own page",
+              more: "At the same height as the page's toolbar beside it. Only for a website or an extension's page in the panel: Downloads keeps its own heading.",
+              keys: ["address.panelToolbar"], words: ["side panel", "panel", "toolbar", "address bar", "back", "forward", "reload", "own toolbar"],
+              parent: "address.shown", within: "address.shown"),
         .init(id: "address.width", group: "window", icon: "arrow.left.and.right",
               title: "Address width", detail: "Before the tabs across the top",
               keys: ["address.width"], words: ["address bar", "url", "width", "wide"], parent: "address.shown", advanced: true),
@@ -414,6 +424,10 @@ enum SettingsIndex {
               title: "Move the window by its top only", detail: "The empty sidebar under the tabs no longer drags the window",
               more: "Off, a press-drag anywhere empty in the sidebar moves the window, as a title bar does. On, only the band at the top with the window's buttons moves it; double-click and right-click under the tabs work as before.",
               keys: ["sidebar.still"], words: ["drag", "move", "window", "misclick", "empty", "sidebar", "background", "title bar"],
+              advanced: true, within: "window.column"),
+        .init(id: "sidebar.arc", group: "window", icon: "sidebar.left",
+              title: "Arc-style sidebar", detail: "Airier pinned squares, the tab you're on as a raised card, guides in pin folders",
+              keys: [Preferences.arcSidebarKey], words: ["arc", "sidebar", "favorites", "pins", "folders", "look", "cards"],
               advanced: true, within: "window.column"),
         .init(id: "extensions.atAddress", group: "tablook", icon: "puzzlepiece.extension",
               title: "Extensions at the address", detail: "Pinned extensions beside the address when they fit, in rows under it when they don't",
@@ -703,6 +717,12 @@ enum SettingsIndex {
               more: "Pick a tab in another window and its page comes over as it was, without loading again: what you typed, where you'd scrolled, a video, a call or a peek over it. The window it left shows Showing in another window, with Bring here. Closing the window that has the page leaves it in another window on the same space. Pins too, between windows on the same space; a private pin stays in its window.",
               keys: ["tabs.livePages"], words: ["arc", "live", "move page", "reload", "load again", "same page", "one page", "every window", "windows", "bring here", "call", "pin", "pinned"],
               parent: "tabs.mirror", advanced: true, within: "tabs.mirror"),
+        .init(id: "tabs.outPinless", group: "tabwindows", icon: "pin.slash",
+              title: "Tabs dragged out open in a window without pins", detail: "A clean window with only its own open tabs, as in Arc",
+              more: "A tab dragged to another screen, or Move to New Window, opens a window that leaves the pinned squares, rows and folders out, and the column's spaces, bookmarks and downloads with them: back, forward and reload, the address, the space's name, its open tabs, New tab and the extensions are what it shows. Pins stay as they are in your other windows. Window › Hide Pins in This Window or Show Pins in This Window changes any window, the first one too, and each window keeps its choice.",
+              keys: ["tabs.outPinless"],
+              words: ["arc", "clean window", "no pins", "without pins", "hide pins", "drag out", "second screen", "new window", "move to new window", "windows"],
+              advanced: true, within: "tabs.mirror"),
 
         // Browsing
         .init(id: "search.engine", group: "search", icon: "magnifyingglass",
@@ -763,14 +783,19 @@ enum SettingsIndex {
               more: "For videos with the browser's own controls. Players a site draws itself, as on YouTube, keep their own keys.",
               keys: ["video.keys"], words: ["space bar", "spacebar", "arrow keys", "seek", "pause", "play", "keyboard", "video"], kind: .note, findOnly: true),
         .init(id: "fullscreen.extras", group: "video", icon: "arrow.up.left.and.arrow.down.right",
-              title: "Full screen", detail: "Esc twice to leave, and the window kept in use on its own desktop",
+              title: "Full screen", detail: "A separate desktop for the video, full screen in this window, or Esc twice",
               kind: .wide, advanced: true),
+        .init(id: InWindowFullScreen.key, group: "video", icon: "macwindow",
+              title: "Full screen in this window", detail: "The video stays here and this window goes full screen on the desktop you are on",
+              more: "Off, the video moves to its own full-screen desktop, as in Safari. Esc or the player's exit button leaves; if this window was not already full screen, it returns to the size it had.",
+              keys: [InWindowFullScreen.key], words: ["fullscreen", "video", "desktop", "space", "in-window", "same space", "this window"], advanced: true, within: "fullscreen.extras"),
+        .init(id: "fullscreen.keepsWindow", group: "video", icon: "square.split.1x2",
+              title: "Keep browsing on a separate desktop", detail: "The video's own full-screen desktop; this window stays here with your tabs",
+              more: "Only when Full screen in this window is off. Esc over the video brings it back into its tab.",
+              keys: ["fullscreen.keepsWindow"], words: ["full screen", "desktop", "space", "video", "keep window", "tabs"], advanced: true, within: "fullscreen.extras"),
         .init(id: "fullscreen.escapeTwice", group: "video", icon: "escape",
               title: "Press Esc twice to leave full screen", detail: "The first press shows a reminder, as in Arc",
               keys: ["fullscreen.escapeTwice"], words: ["escape", "full screen"], advanced: true, within: "fullscreen.extras"),
-        .init(id: "fullscreen.keepsWindow", group: "video", icon: "macwindow",
-              title: "Keep the window in use during full screen", detail: "Its tabs stay in reach on its own desktop while a video plays on another",
-              keys: ["fullscreen.keepsWindow"], words: ["full screen", "desktop", "space", "video"], advanced: true, within: "fullscreen.extras"),
         .init(id: "translate.target", group: "pages", icon: "translate",
               title: "Translation language", detail: "Pages are translated on this Mac",
               keys: ["translate.target"], words: ["translate", "language"]),
@@ -1034,15 +1059,21 @@ enum SettingsIndex {
               title: "Passwords from Apple's Passwords app", detail: "Accounts and verification codes appear when Fill in sign-ins is on",
               more: "Unofficial. Search talks to the helper Apple made for its Chrome extension, as that extension. Never in private tabs.",
               keys: ["passwords.apple"], words: ["icloud keychain", "apple"]),
+        .init(id: "passwords.generate", group: "apple", icon: "key.fill",
+              title: "Suggest strong passwords",
+              detail: "Offer a password from macOS when signing up or changing a password on HTTPS sites",
+              more: "Connect Apple Passwords and enable filling, save offers and saving to Apple Passwords first.",
+              keys: ["passwords.generate"], words: ["generate password", "sign up", "icloud keychain"],
+              within: "passwords.apple"),
         .init(id: "passwords.apple.keep", group: "apple", icon: "timer",
               title: "Stay connected after Search quits", detail: "No new code when Search opens again or updates, until you disconnect",
               more: "A small process of Search's own keeps Apple's helper running while Search is closed, and only Search can reach it. Disconnect or turning Apple Passwords off ends it. A restart of the Mac asks for the code again.",
               keys: ["passwords.apple.keep"], words: ["apple passwords", "code", "pairing", "relaunch", "restart", "keep"],
               within: "passwords.apple"),
         .init(id: "passwords.apple.save", group: "apple", icon: "square.and.arrow.down",
-              title: "Save new passwords to Apple Passwords",
-              detail: "Offer to save new accounts on HTTPS sites when connected",
-              more: "With Offer to save passwords on, Search asks before saving a new account.",
+              title: "Save passwords to Apple Passwords",
+              detail: "Offer to save or update accounts on HTTPS sites when connected",
+              more: "With Offer to save passwords on, Search asks before saving a new account or updating a matching password.",
               keys: ["passwords.apple.save"], words: ["save password", "icloud keychain", "destination"],
               within: "passwords.apple"),
         .init(id: "contacts.fill", group: "forms", icon: "person.crop.rectangle",
@@ -1225,8 +1256,8 @@ enum SettingsIndex {
                       "application", "storage", "cookies", "memory", "heap snapshot", "coverage", "css overview", "issues"], advanced: true),
         .init(id: "developer.local", group: "developer", icon: "chevron.left.forwardslash.chevron.right",
               title: "Developer Mode for local sites", detail: "Pages on your own computer (localhost, .test) show their full address and a tools bar",
-              more: "The bar floats over the page's corner: the whole address, Web Inspector, Reload Ignoring Cache, and the cache turned off for the site's reloads. Any site can be put in Developer Mode or taken out of it from its site card or with ⇧⌥⌘I, and is remembered. Off, only the sites you turn on show it.",
-              keys: [DevMode.localKey, DevMode.sitesKey],
+              more: "The bar floats over the page's corner: the whole address, Web Inspector, Reload Ignoring Cache, and the cache turned off for the site's reloads. Any site can be put in Developer Mode or taken out of it from its site card or with ⇧⌥⌘I, and is remembered. An https site in Developer Mode can also be let reach servers on this Mac, from its site card. Off, only the sites you turn on show it.",
+              keys: [DevMode.localKey, DevMode.sitesKey, DevMode.reachKey],
               words: ["developer mode", "dev mode", "localhost", "local", "127.0.0.1", "dev server", "full url", "full address",
                       "cache", "disable cache", "hard reload", "inspector", "devtools", "web developer"], advanced: true),
         .init(id: "bench", group: "developer", icon: "terminal",
@@ -1353,7 +1384,8 @@ enum SettingsIndex {
                 // A row under Advanced is found by that word too.
                 let labels = [item.title, item.detail, item.more ?? "", group(item.group)?.title ?? "", page.title,
                             item.advanced ? "Advanced" : ""]
-                let hay = (labels + labels.map(BrowserLocalization.text) + item.words + item.keys).joined(separator: " ").lowercased()
+                let terms = labels + item.words
+                let hay = (terms + terms.map(BrowserLocalization.text) + item.keys).joined(separator: " ").lowercased()
                 let starts = Set(hay.split { !$0.isLetter && !$0.isNumber }.compactMap(\.first))
                 return (item, hay, starts, (order.firstIndex(of: page) ?? 0, groupIndex[item.group] ?? 0))
             }
@@ -1377,7 +1409,7 @@ enum SettingsIndex {
         case "inspector.dark": return prefs.look != .dark
         case YouTubePiPSkip.key: return prefs.floatStyle == .search
         case SpotifyRowStyle.key: return prefs.showsSpotifyPlayer && prefs.sidebar && !prefs.sideIcons
-        case "sidebar.roomy", "sidebar.player", "sidebar.spotify", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return prefs.sidebar && !prefs.sideIcons
+        case "sidebar.roomy", "sidebar.player", "sidebar.spotify", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons", "sidebar.arc": return prefs.sidebar && !prefs.sideIcons
         case "sidebar.narrowIcons.helm": return prefs.sidebar && !prefs.sideIcons && prefs.narrowsToIcons && !prefs.toolbar && prefs.helmDoors > 0
         // Above the page with the address, the doors aren't in the column;
         // one alone never goes down to a row of its own (it would under 116).
@@ -1415,6 +1447,11 @@ enum SettingsIndex {
         // Icons only: on the bar above the page or in the column alike.
         case "bookmarks.iconsOnly": return prefs.bookmarksBar
         case "bookmarks.newTabOnly": return prefs.bookmarksBar && !prefs.sideBookmarks
+        case "passwords.generate":
+            if #available(macOS 15.4, *) {
+                return prefs.applePasswords && prefs.savesToApplePasswords && prefs.fillsPasswords && prefs.savesPasswords
+            }
+            return false
         case "passwords.fill.prove": return prefs.fillsPasswords
         case "passwords.apple.keep": return prefs.applePasswords
         case "passwords.apple.save":
@@ -1422,6 +1459,8 @@ enum SettingsIndex {
             return false
         case "toolbar.left", "tabs.compact": return !prefs.sidebar
         case "address.paneToolbars": return prefs.toolbar && prefs.splitView
+        case "address.panelBeside": return prefs.toolbar
+        case "address.panelToolbar": return prefs.toolbar && prefs.panelToolbarBeside
         case "profiles.extensions":
             if #available(macOS 15.4, *) { return Profiles.shared.several }
             return false
@@ -1438,6 +1477,9 @@ enum SettingsIndex {
         case "launcher.key", "launcher.inSearch": return prefs.launcher
         case "pages.capture.copyOnly": return prefs.capturesPages
         case "icloud.erase": return ICloudSync.shared.on
+        case InWindowFullScreen.key: return InWindowFullScreen.available
+        case "fullscreen.keepsWindow":
+            return !prefs.fullScreenInWindow || !InWindowFullScreen.available
         default: return true
         }
     }
@@ -1466,7 +1508,7 @@ enum SettingsIndex {
         case "toolbar.left", "tabs.compact", "address.width", "window.top": return BrowserLocalization.text("Only with the tabs across the top")
         case "bookmarks.extras": return BrowserLocalization.text("Only with the bookmarks bar shown")
         case "tabs.click": return BrowserLocalization.text("Only with titles in the column or tabs across the top")
-        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons": return BrowserLocalization.text("Only with titles in the column")
+        case "sidebar.roomy", "sidebar.doorsUp", "sidebar.foldButton", "sidebar.narrowIcons", "sidebar.arc": return BrowserLocalization.text("Only with titles in the column")
         case "sidebar.narrowIcons.helm": return BrowserLocalization.text("Only with Narrow to icons on and back, forward or reload beside the tabs")
         case "sidebar.evenHelm": return BrowserLocalization.text("Only with titles in the column and two or more of back, forward and reload in it")
         case "sidebar.roomy.squares": return BrowserLocalization.text("Only with Roomier tabs on and titles in the column")
@@ -1475,6 +1517,8 @@ enum SettingsIndex {
         case "address.floatingOnCommand", "address.floatingOnClick": return BrowserLocalization.text("Only with Always show the address bar on")
         case "tabs.livePages": return BrowserLocalization.text("Only with Same tabs in every window on")
         case "address.paneToolbars": return BrowserLocalization.text("Only with Split View on and the address bar above the page")
+        case "address.panelBeside": return BrowserLocalization.text("Only with the address bar above the page")
+        case "address.panelToolbar": return BrowserLocalization.text("Only with A toolbar for the page beside the Side Panel on")
         case "tabs.liquid": return LiquidTab.available ? BrowserLocalization.text("Only with titles in the column, or the tabs across the top") : BrowserLocalization.text("Liquid Glass needs macOS 26")
         case "window.glass.style": return GlassStyle.liquidAvailable ? BrowserLocalization.text("Only with Glass on") : BrowserLocalization.text("Liquid Glass needs macOS 26")
         case "window.glass.clear", "window.glass.grain": return BrowserLocalization.text("With spaces on, in the space's menu › Colour…")
@@ -1500,6 +1544,7 @@ enum SettingsIndex {
         case "bookmarks.side": return BrowserLocalization.text("Only with the bookmarks bar shown and the tabs down a side")
         case "pins.folderPeek": return "Only with the tabs down a side or tab groups on"
         case "pins.slash", "pins.listedTiles", "pins.folderKeepsOpen": return BrowserLocalization.text("Only with Pinned rows on")
+        case "fullscreen.keepsWindow": return BrowserLocalization.text("Only when Full screen in this window is off")
         default: return BrowserLocalization.text("Only with the tabs down a side")
         }
     }
@@ -1904,6 +1949,9 @@ extension SettingsIndex {
         case "media.click":
             guard let choice = (value as? String).flatMap(AutoplayChoice.init) else { return false }
             prefs.autoplay = choice
+        case InWindowFullScreen.key:
+            guard let on = value as? Bool else { return false }
+            prefs.fullScreenInWindow = on
         case "arc.setup":
             LikeArc.shared.setUp(prefs)
         case "arc.undo":

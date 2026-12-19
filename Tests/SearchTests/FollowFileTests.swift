@@ -57,7 +57,7 @@ final class FollowFileTests: XCTestCase {
             // A click on the tab you're on keeps its name (idea 1076).
             "tabClickKeepsName",
             // Double click to rename (#1601).
-            "tabClickRenames",
+            "tabClickRenames", "tabsOutPinless",
             // Icons only on the bookmarks bar (idea 980).
             "bookmarksIconsOnly",
             // The address bar above the page or in the sidebar (#15).
@@ -80,6 +80,8 @@ final class FollowFileTests: XCTestCase {
             "roomySquares",
             // Arc's address bar: only the site, and a row on each page of a split.
             "siteOnlyAddress", "paneToolbars", "floatingAddressOnClick",
+            // The toolbar beside the Side Panel, and the panel's own.
+            "panelToolbarBeside", "panelToolbar",
             // Back, forward and reload spaced out in their own row (#2335).
             "evenHelm",
             // The empty column under the tabs keeps the window still (#2475).
@@ -94,6 +96,8 @@ final class FollowFileTests: XCTestCase {
             "openedIconPills",
             // Open pins under a folded pin folder (#1603).
             "folderKeepsOpen",
+            // Arc-style sidebar polish.
+            "arcSidebar",
         ])
     }
 

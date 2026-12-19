@@ -384,14 +384,12 @@ final class SpaceSwipe {
         // end too, where the map already draws the first after the last.
         let fromSlot = from == here ? 0 : browser.comingSlot
         let slot = to == here ? 0 : to == from ? fromSlot : fromSlot + step
-        // Carried back to its own space: the wash with it, not the one clicked.
-        if to == here, browser.spaceHeading != nil { browser.spaceHeading = nil }
-        // Carried on to another: its colour with its rows, as a click or
-        // ⌃1–⌃9 brings it (goToSpace). The space itself is taken only once
-        // the hand is still (landSoon), and until then, up to a click while
-        // fingers rested on the trackpad, the column wore the last space's
-        // colour under the new space's rows (idea 954).
-        if to != here, browser.spaceHeading != id { withAnimation(Motion.quick) { browser.spaceHeading = id } }
+        // The space the slide ends on, even when that is the one already on
+        // screen (carried back to its own space after an earlier space on
+        // its way): its colour follows the rows, and its name is put up as
+        // it comes back, not left out because spaceID never changes.
+        let back = to == here
+        if browser.spaceHeading != id { withAnimation(Motion.quick) { browser.spaceHeading = id } }
         let moved = browser.spaceComing != (to == here ? nil : id) || browser.comingSlot != slot
         browser.spaceComing = to == here ? nil : id
         browser.comingSlot = slot
@@ -407,12 +405,13 @@ final class SpaceSwipe {
             browser.showAhead(id)
         }) { [weak self, weak browser] in
             guard let self, let browser, browser.spaceComing == id || id == browser.spaceID else { return }
-            // A web page the stage took halfway, at once. Search's own pages
-            // and an empty tab are SwiftUI's to draw, which nothing told:
-            // the last space's page stayed until the space was taken, a
-            // second after the key (#1845). Told now the rows stand still,
-            // not halfway: built there, a long Settings page held the slide,
-            // a third of a second the first time.
+            // Back on its own space: its heading was only the way back; at
+            // rest spaceID is its own heading (switchSpace clears it on a
+            // real switch).
+            if back, browser.spaceComing == nil, browser.spaceHeading == id { browser.spaceHeading = nil }
+            // Web pages and New Tab crossfade halfway. Wait for the rows
+            // to stop before building internal pages (#1845): a long
+            // Settings page held the slide a third of a second.
             browser.aheadDrawn.value += 1
             self.landSoon(browser)
         }
@@ -428,6 +427,11 @@ final class SpaceSwipe {
     private func landSoon(_ browser: Browser) {
         landing?.cancel()
         guard browser.spaceComing != nil else { return }
+        // A second blank preview has no fade of its own. The first fade
+        // may also have finished while the fingers held the rows.
+        if browser.pageAhead?.isBlank == true, browser.blankFade == nil, !fingersHold(browser) {
+            return land(browser)
+        }
         // For the pointer's moves to be told (reached).
         browser.window?.acceptsMouseMovedEvents = true
         let work = DispatchWorkItem { [weak self, weak browser] in
@@ -934,6 +938,11 @@ final class SpaceSwipe {
             // stopped, the next stroke back started from the card again,
             // and brought that same space back.
             browser.makingSpace = false
+            // The card took the keys, but returning to the same space
+            // skips the focus request in Browser.enter.
+            if browser.spaces[target].id == browser.spaceID, browser.active?.isBlank == true {
+                browser.askFocus()
+            }
             let shift = CGFloat(browser.spaces.count - taken(browser)) * width
             browser.spaceSwipe -= shift
             SwipeGlide.rebase(by: -shift)
@@ -1065,25 +1074,17 @@ struct NewSpaceCard: View {
                 .frame(maxWidth: .infinity)
             }
         }
-        .onAppear {
-            icon = browser.freeIcon
-            DispatchQueue.main.async { typing = true }
-            if browser.makingSpace { reveal() }
-        }
-        // Nothing of it while the fingers bring it; its parts come in once
-        // it lands, and go with it.
-        .onChange(of: browser.makingSpace) { _, now in
-            if now { reveal() } else { shown = false }
+        .onAppear { icon = browser.freeIcon }
+        // The card is drawn during the swipe. Only the landed card takes the keys.
+        .onChange(of: browser.makingSpace, initial: true) { _, making in
+            guard making else { shown = false; return }
+            DispatchQueue.main.async {
+                guard browser.makingSpace else { return }
+                shown = true
+                typing = true
+            }
         }
         .onExitCommand(perform: cancel)
-    }
-
-    private func reveal() {
-        guard !shown else { return }
-        DispatchQueue.main.async {
-            shown = true
-            typing = true
-        }
     }
 
     /// The space's icon, and a click on it for the others: they aren't all

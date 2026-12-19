@@ -599,7 +599,7 @@ extension Browser {
             let wrote = file.map { (try? data.png.write(to: $0, options: .atomic)) != nil } ?? false
             DispatchQueue.main.async {
                 guard let self else { return }
-                let copied = cropped ? BrowserLocalization.text("The top of the page copied") : "Copied"
+                let copied = cropped ? BrowserLocalization.text("The top of the page copied") : BrowserLocalization.text("Copied")
                 if let file, wrote {
                     self.announce(BrowserLocalization.format("%1$@ and saved to %2$@", "\(copied)", "\(file.deletingLastPathComponent().lastPathComponent)"), file: file)
                 } else if file == nil {
